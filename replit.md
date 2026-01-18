@@ -13,6 +13,7 @@ Modern learning management platform frontend built with Next.js 16, TypeScript, 
 - **Theming**: next-themes
 - **Toasts**: Sonner
 - **Icons**: Lucide React
+- **Video**: Agora RTC SDK NG
 
 ## Project Structure
 ```
@@ -37,6 +38,9 @@ src/
 │   │       │   └── [courseId]/
 │   │       │       ├── page.tsx    # Course viewer with modules
 │   │       │       └── lessons/[lessonId]/page.tsx
+│   │       ├── live-sessions/
+│   │       │   ├── page.tsx        # Live sessions list
+│   │       │   └── [sessionId]/page.tsx  # Join live / Watch recording
 │   │       ├── quizzes/[quizId]/
 │   │       │   ├── page.tsx        # Quiz with timer
 │   │       │   ├── results/page.tsx
@@ -70,7 +74,7 @@ src/
 │   │   ├── progress.ts             # GET /progress/my-courses, etc.
 │   │   ├── courses.ts              # GET /courses, hierarchy, lessons
 │   │   ├── notifications.ts        # GET /notifications
-│   │   ├── live-sessions.ts        # GET /live-sessions/upcoming
+│   │   ├── live-sessions.ts        # Join, leave, attendance, recording
 │   │   ├── quizzes.ts              # Quiz attempts, submit, leaderboard
 │   │   ├── assignments.ts          # Submit, get submissions
 │   │   └── storage.ts              # File upload via signed URL
@@ -101,6 +105,14 @@ src/
 - Mark complete button
 - Progress tracking updates
 
+### Live Sessions (/student/live-sessions, /student/live-sessions/:sessionId)
+- Upcoming sessions list with tabs (Live Now, Upcoming, Past)
+- Join live sessions via Agora SDK
+- Video/audio toggle controls
+- Participant count display
+- Recording playback for ended sessions
+- Attendance tracking (via join/leave API)
+
 ### Quizzes (/student/quizzes/:quizId)
 - Quiz info screen before starting
 - Timer enforcement (countdown)
@@ -125,6 +137,10 @@ src/
 - GET /courses/:id/hierarchy
 - GET /lessons/:lessonId
 - GET /live-sessions/upcoming
+- GET /live-sessions/:id
+- POST /live-sessions/:id/join
+- POST /live-sessions/:id/leave
+- GET /live-sessions/:id/recording
 - GET /notifications
 - GET /notifications/unread-count
 - GET /quizzes/:id
@@ -136,7 +152,11 @@ src/
 - GET /assignments/:id/my-submissions
 - POST /storage/upload-url
 
+## Environment Variables
+- NEXT_PUBLIC_AGORA_APP_ID - Agora App ID for live video
+
 ## Recent Changes
+- **Jan 2026**: Added student live sessions with Agora integration and recording playback
 - **Jan 2026**: Added student quizzes with timer, results, leaderboard
 - **Jan 2026**: Added student assignments with file upload and feedback
 - **Jan 2026**: Added student course viewer with modules and lessons
