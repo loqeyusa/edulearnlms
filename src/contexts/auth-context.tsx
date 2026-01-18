@@ -40,6 +40,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isLoading: true,
   });
 
+  const logout = useCallback(() => {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    setState({
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+      isAuthenticated: false,
+      isLoading: false,
+    });
+  }, []);
+
   useEffect(() => {
     const stored = localStorage.getItem(AUTH_STORAGE_KEY);
     if (stored) {
@@ -61,6 +72,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, []);
 
+  useEffect(() => {
+    const handleLogout = () => {
+      logout();
+    };
+
+    window.addEventListener("auth:logout", handleLogout);
+
+    return () => {
+      window.removeEventListener("auth:logout", handleLogout);
+    };
+  }, [logout]);
+
   const login = useCallback(
     (accessToken: string, refreshToken: string, user: User) => {
       const authData: StoredAuth = { accessToken, refreshToken, user };
@@ -75,17 +98,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     []
   );
-
-  const logout = useCallback(() => {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-    setState({
-      user: null,
-      accessToken: null,
-      refreshToken: null,
-      isAuthenticated: false,
-      isLoading: false,
-    });
-  }, []);
 
   const updateUser = useCallback((user: User) => {
     setState((prev) => {

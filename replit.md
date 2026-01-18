@@ -9,6 +9,7 @@ Modern learning management platform frontend built with Next.js 16, TypeScript, 
 - **Styling**: Tailwind CSS v4
 - **UI Components**: shadcn/ui (with class-variance-authority)
 - **State Management**: TanStack Query (React Query)
+- **HTTP Client**: Axios
 - **Theming**: next-themes
 - **Toasts**: Sonner
 - **Icons**: Lucide React
@@ -30,6 +31,12 @@ src/
 │   ├── auth-context.tsx    # Authentication state management
 │   └── notification-context.tsx  # Notification state management
 ├── lib/
+│   ├── api/                # API client and configuration
+│   │   ├── index.ts        # Main exports
+│   │   ├── client.ts       # Axios client with interceptors
+│   │   ├── config.ts       # API endpoints and base URL
+│   │   ├── auth.ts         # Auth API functions
+│   │   └── types.ts        # API types
 │   ├── utils.ts            # Utility functions (cn helper)
 │   └── toast.ts            # Toast helper functions
 ├── providers/              # Application-wide providers
@@ -49,6 +56,16 @@ The app uses these providers (mounted in order):
 4. **NotificationProvider** - In-app notification management
 5. **Toaster** - Toast notification system (Sonner)
 
+## API Client
+- **Base URL**: https://lms-core--wkurts247.replit.app
+- **Version**: /api/v1 (all endpoints including auth)
+- **Auth endpoints**: /api/v1/auth/*
+- **Features**:
+  - Automatic Bearer token injection
+  - Token refresh on 401
+  - Global error handling (401, 403, 500)
+  - Request queue during token refresh
+
 ## Scripts
 - `npm run dev` - Start development server on port 5000
 - `npm run build` - Build for production
@@ -64,6 +81,7 @@ Using Tailwind CSS v4 with shadcn/ui theming:
 - Theme configuration in `@theme` block
 
 ## Recent Changes
+- **Jan 2026**: Added API client with Axios, token refresh, and error handling
 - **Jan 2026**: Added global providers (Query, Auth, Notifications, Theme, Toast)
 - **Jan 2026**: Initial project setup with Next.js, TypeScript, Tailwind CSS, shadcn/ui
 
@@ -75,7 +93,7 @@ Using Tailwind CSS v4 with shadcn/ui theming:
 - Server-safe patterns (Next.js App Router)
 
 ## API Integration Notes
-- Backend base URL: `/api/v1`
+- Backend base URL: https://lms-core--wkurts247.replit.app
 - Auth: JWT Bearer tokens in Authorization header
 - Roles: STUDENT, INSTRUCTOR, ADMIN
-- Token refresh supported
+- Token refresh: POST /api/v1/auth/refresh with refreshToken body
