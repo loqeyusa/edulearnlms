@@ -13,8 +13,6 @@ Modern learning management platform frontend built with Next.js 16, TypeScript, 
 - **Theming**: next-themes
 - **Toasts**: Sonner
 - **Icons**: Lucide React
-- **Linting**: ESLint with Next.js config
-- **Formatting**: Prettier
 
 ## Project Structure
 ```
@@ -32,25 +30,34 @@ src/
 │   │   └── dashboard/page.tsx      # Redirects to role dashboard
 │   ├── (student)/                  # Student routes
 │   │   ├── layout.tsx              # RequireRole STUDENT guard
-│   │   └── student/page.tsx        # Student dashboard
+│   │   └── student/
+│   │       ├── page.tsx            # Dashboard with progress, sessions, notifications
+│   │       ├── courses/
+│   │       │   ├── page.tsx        # Course list
+│   │       │   └── [courseId]/
+│   │       │       ├── page.tsx    # Course viewer with modules
+│   │       │       └── lessons/[lessonId]/page.tsx
+│   │       ├── quizzes/[quizId]/
+│   │       │   ├── page.tsx        # Quiz with timer
+│   │       │   ├── results/page.tsx
+│   │       │   └── leaderboard/page.tsx
+│   │       └── assignments/[id]/page.tsx  # View, submit, feedback
 │   ├── (instructor)/               # Instructor routes
-│   │   ├── layout.tsx              # RequireRole INSTRUCTOR guard
-│   │   └── instructor/page.tsx     # Instructor dashboard
+│   │   ├── layout.tsx
+│   │   └── instructor/page.tsx
 │   └── (admin)/                    # Admin routes
-│       ├── layout.tsx              # RequireRole ADMIN guard
-│       └── admin/page.tsx          # Admin dashboard
+│       ├── layout.tsx
+│       └── admin/page.tsx
 ├── components/
 │   ├── auth/
 │   │   ├── require-auth.tsx
 │   │   └── require-role.tsx
-│   ├── layout/                     # Shared layout components
+│   ├── layout/
 │   │   ├── index.ts
 │   │   ├── sidebar.tsx
 │   │   ├── topbar.tsx
 │   │   └── role-layout.tsx
 │   └── ui/
-│       ├── button.tsx, card.tsx, input.tsx, label.tsx
-│       ├── select.tsx, alert.tsx, toaster.tsx
 ├── config/
 │   └── navigation.ts               # Role-specific nav items
 ├── contexts/
@@ -58,64 +65,84 @@ src/
 │   └── notification-context.tsx
 ├── lib/
 │   ├── api/
-│   │   ├── index.ts, client.ts, config.ts
-│   │   ├── auth.ts, types.ts
+│   │   ├── index.ts
+│   │   ├── client.ts, config.ts, auth.ts, types.ts
+│   │   ├── progress.ts             # GET /progress/my-courses, etc.
+│   │   ├── courses.ts              # GET /courses, hierarchy, lessons
+│   │   ├── notifications.ts        # GET /notifications
+│   │   ├── live-sessions.ts        # GET /live-sessions/upcoming
+│   │   ├── quizzes.ts              # Quiz attempts, submit, leaderboard
+│   │   ├── assignments.ts          # Submit, get submissions
+│   │   └── storage.ts              # File upload via signed URL
 │   ├── utils.ts
 │   └── toast.ts
 ├── providers/
-│   ├── index.tsx, query-provider.tsx, theme-provider.tsx
 └── types/
-    ├── auth.ts
-    └── notification.ts
 ```
 
-## Routes
-- `/` - Home page (public)
-- `/login` - Login page
-- `/signup` - Signup page
-- `/dashboard` - Redirects to role-specific dashboard
-- `/student` - Student dashboard (STUDENT only)
-- `/instructor` - Instructor dashboard (INSTRUCTOR only)
-- `/admin` - Admin dashboard (ADMIN only)
+## Student Features
 
-## Role-Based Layouts
-Each role has its own route group with:
-- **RequireRole guard** - Enforces role-based access
-- **RoleLayout** - Sidebar + Topbar layout
-- **Role-specific navigation** - Defined in `config/navigation.ts`
+### Dashboard (/student)
+- Progress overview with enrolled courses count
+- Average completion percentage across courses
+- Upcoming live sessions preview
+- Unread notifications count and preview
+- Quick links to courses
 
-Navigation items per role:
-- **Student**: Dashboard, My Courses, Assignments, Grades, Messages, Notifications, Settings
-- **Instructor**: Dashboard, My Courses, Create Course, Students, Assignments, Analytics, Messages, Notifications, Settings
-- **Admin**: Dashboard, Users, Courses, Instructors, Students, Reports, Security, Settings
+### Course Viewer (/student/courses, /student/courses/:courseId)
+- Course list with search filter
+- Course details with progress bar
+- Module accordion with lessons
+- Published content only
 
-## Layout Components
-- **Sidebar** - Collapsible navigation with role-specific items
-- **Topbar** - User info, logout, notifications
-- **RoleLayout** - Combines sidebar and topbar
+### Lesson Viewer (/student/courses/:courseId/lessons/:lessonId)
+- Renders TEXT, VIDEO, FILE, EMBED content types
+- Previous/Next navigation
+- Mark complete button
+- Progress tracking updates
 
-## Auth Guards
-- **RequireAuth** - Redirects to /login if not authenticated, logs out suspended users
-- **RequireRole** - Shows access denied if user role not in allowedRoles
+### Quizzes (/student/quizzes/:quizId)
+- Quiz info screen before starting
+- Timer enforcement (countdown)
+- Question navigation with answer status
+- MCQ and MULTI_SELECT support
+- Auto-submit when time runs out
+- Results page with score and answer review
+- Leaderboard page
 
-## Global Providers
-1. **QueryProvider** - TanStack Query for data fetching/caching
-2. **ThemeProvider** - Dark/light mode support
-3. **AuthProvider** - Authentication state
-4. **NotificationProvider** - In-app notifications
-5. **Toaster** - Toast notifications (Sonner)
+### Assignments (/student/assignments/:id)
+- View assignment instructions
+- Text content submission
+- File upload via signed URL
+- View grade and instructor feedback
+- Submission history
+- Resubmission support (if allowed)
 
-## API Client
-- **Base URL**: https://lms-core--wkurts247.replit.app
-- **Version**: /api/v1
-- **Features**: Bearer token injection, token refresh on 401, request queuing
+## API Endpoints Used
+- GET /progress/my-courses
+- GET /progress/courses/:courseId
+- POST /progress/lessons/:lessonId/complete
+- GET /courses/:id/hierarchy
+- GET /lessons/:lessonId
+- GET /live-sessions/upcoming
+- GET /notifications
+- GET /notifications/unread-count
+- GET /quizzes/:id
+- POST /quizzes/:id/attempts
+- POST /quizzes/attempts/:attemptId/submit
+- GET /quizzes/:id/leaderboard
+- GET /assignments/:id
+- POST /assignments/:id/submissions
+- GET /assignments/:id/my-submissions
+- POST /storage/upload-url
 
 ## Recent Changes
+- **Jan 2026**: Added student quizzes with timer, results, leaderboard
+- **Jan 2026**: Added student assignments with file upload and feedback
+- **Jan 2026**: Added student course viewer with modules and lessons
+- **Jan 2026**: Added student dashboard with progress, sessions, notifications
 - **Jan 2026**: Added role-based layouts (student, instructor, admin)
-- **Jan 2026**: Added shared layout components (Sidebar, Topbar, RoleLayout)
-- **Jan 2026**: Added role-specific navigation config
-- **Jan 2026**: Added auth pages (login, signup) with form validation
-- **Jan 2026**: Added RequireAuth and RequireRole guard components
+- **Jan 2026**: Added auth pages and guards
 - **Jan 2026**: Initial project setup
 
 ## User Preferences
@@ -123,3 +150,4 @@ Navigation items per role:
 - Role-based UI enforcement required
 - No hardcoded role assumptions
 - No cross-role UI leaks
+- Published content only for students
