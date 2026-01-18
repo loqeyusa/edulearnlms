@@ -12,6 +12,6 @@ export type { ApiError, ApiResponse, PaginationParams, PaginatedResponse } from 
 export type { CourseProgress, MyCoursesProgressResponse, CourseProgressDetail } from "./progress";
 export type { Course, CourseHierarchy, Module, Lesson, LessonContent, LessonDetail } from "./courses";
 export type { Notification, NotificationsResponse } from "./notifications";
-export type { LiveSession, UpcomingSessionsResponse } from "./live-sessions";
+export type { LiveSession, UpcomingSessionsResponse, JoinSessionResponse, AttendanceRecord, SessionRecording } from "./live-sessions";
 export type { Quiz, QuizQuestion, QuizAttempt, QuizSubmissionResult, QuizResultAnswer, LeaderboardEntry } from "./quizzes";
 export type { Assignment, AssignmentSubmission } from "./assignments";

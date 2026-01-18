@@ -12,6 +12,7 @@ import {
   UserCog,
   FolderOpen,
   PlusCircle,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/types/auth";
@@ -32,6 +33,7 @@ const studentNavigation: NavSection[] = [
     items: [
       { label: "Dashboard", href: "/student", icon: LayoutDashboard },
       { label: "My Courses", href: "/student/courses", icon: BookOpen },
+      { label: "Live Sessions", href: "/student/live-sessions", icon: Video },
       { label: "Assignments", href: "/student/assignments", icon: FileText },
       { label: "Grades", href: "/student/grades", icon: BarChart3 },
     ],
