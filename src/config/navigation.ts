@@ -14,6 +14,8 @@ import {
   Video,
   ClipboardList,
   Sparkles,
+  Brain,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/types/auth";
@@ -88,6 +90,15 @@ const adminNavigation: NavSection[] = [
     items: [
       { label: "Courses", href: "/admin/courses", icon: BookOpen },
       { label: "Quizzes", href: "/admin/quizzes", icon: ClipboardList },
+      { label: "Live Sessions", href: "/admin/live-sessions", icon: Video },
+      { label: "AI Usage", href: "/admin/ai", icon: Brain },
+    ],
+  },
+  {
+    title: "Communication",
+    items: [
+      { label: "Notifications", href: "/admin/notifications", icon: Bell },
+      { label: "Audit Logs", href: "/admin/audit-logs", icon: ScrollText },
     ],
   },
   {

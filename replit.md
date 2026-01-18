@@ -304,7 +304,39 @@ src/
 - Reset quiz attempts (emergency feature)
   - Requires quiz ID, user ID, and reason
 
+### Live Sessions Oversight (/admin/live-sessions)
+- View all sessions by status (Live, Scheduled, Ended, Cancelled)
+- Force end live sessions with required reason
+- Live sessions highlighted with attendee counts
+- Session details with instructor info
+
+### AI Usage Monitoring (/admin/ai)
+- Platform-wide token usage statistics
+- Per-instructor token and generation counts
+- High usage alerts (>100K tokens)
+- Disable/enable AI access per instructor
+- Reason required for disabling access
+
+### Notifications Broadcast (/admin/notifications)
+- Compose and send platform-wide notifications
+- Target audience selection (All, Students, Instructors)
+- Live preview of notification
+- Character limits (100 title, 500 message)
+- Recipient count confirmation
+
+### Audit Logs (/admin/audit-logs)
+- Immutable record of all admin actions
+- Filter by action type
+- Pagination support
+- Detailed view with metadata
+- Admin performer identification
+- Timestamp and reason tracking
+
 ## Recent Changes
+- **Jan 2026**: Added admin live sessions oversight with force end
+- **Jan 2026**: Added admin AI usage monitoring with disable controls
+- **Jan 2026**: Added admin notifications broadcast feature
+- **Jan 2026**: Added admin audit logs viewer
 - **Jan 2026**: Added admin dashboard with platform metrics
 - **Jan 2026**: Added admin users management with suspend/activate controls
 - **Jan 2026**: Added admin courses governance with publish/archive controls
