@@ -16,6 +16,7 @@ import {
   Sparkles,
   Brain,
   ScrollText,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/types/auth";
@@ -83,6 +84,7 @@ const adminNavigation: NavSection[] = [
     items: [
       { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
       { label: "Users", href: "/admin/users", icon: Users },
+      { label: "Instructor Enrollment", href: "/admin/instructors", icon: UserPlus },
     ],
   },
   {

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { Loader2, ShieldAlert, Clock } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/lib/toast";
 import type { UserRole } from "@/types/auth";
@@ -57,6 +57,33 @@ export function RequireRole({
 
   if (user.status === "SUSPENDED") {
     return null;
+  }
+
+  if (user.role === "INSTRUCTOR" && user.enrollmentStatus === "PENDING") {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <Card className="max-w-md">
+          <CardHeader className="text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
+              <Clock className="h-8 w-8 text-amber-600 dark:text-amber-400" />
+            </div>
+            <CardTitle>Enrollment Pending</CardTitle>
+            <CardDescription>
+              Your instructor account is awaiting admin approval.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-center">
+            <p className="text-sm text-muted-foreground">
+              An administrator will review your application and activate your account.
+              You will be notified via email once approved.
+            </p>
+            <Button variant="outline" onClick={() => logout()}>
+              Sign Out
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (!allowedRoles.includes(user.role)) {

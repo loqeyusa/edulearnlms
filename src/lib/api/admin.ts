@@ -6,7 +6,20 @@ export interface AdminUser {
   fullName: string;
   role: "ADMIN" | "INSTRUCTOR" | "STUDENT";
   status: "ACTIVE" | "SUSPENDED";
+  enrollmentStatus?: "PENDING" | "ENROLLED" | "REJECTED";
   lastLoginAt?: string;
+  createdAt: string;
+}
+
+export interface PendingInstructor {
+  id: string;
+  email: string;
+  fullName: string;
+  bio?: string;
+  expertise?: string[];
+  experience?: string;
+  qualifications?: string;
+  linkedinUrl?: string;
   createdAt: string;
 }
 
@@ -166,4 +179,10 @@ export const adminApi = {
     apiClient.get<{ logs: AuditLog[]; pagination: Pagination }>("/admin/audit-logs", {
       params,
     }),
+
+  getPendingInstructors: () =>
+    apiClient.get<{ instructors: PendingInstructor[] }>("/admin/instructors/pending"),
+
+  enrollInstructor: (instructorId: string, data: { action: "ENROLL" | "REJECT"; reason?: string }) =>
+    apiClient.post<{ message: string }>(`/admin/instructors/${instructorId}/enroll`, data),
 };

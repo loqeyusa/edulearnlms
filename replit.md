@@ -58,3 +58,38 @@ The application features a structured routing system with role-based layouts and
 - **Sonner**: Toast notifications
 - **Lucide React**: Icon library
 - **Agora RTC SDK NG**: Real-time video and audio communication for live sessions
+
+## Signup Flow (OTP-based)
+
+### Step 1: Initial Signup (/signup)
+- Collect full name, email, password, role selection (Student/Instructor)
+- Sends OTP to user's email
+- 10-minute OTP expiry
+
+### Step 2: Email Verification (/signup/verify)
+- Enter 6-digit OTP code
+- Max 5 attempts per OTP
+- Resend with 60-second cooldown
+- Redirects to profile completion based on role
+
+### Step 3a: Student Profile (/signup/complete-profile/student)
+- Optional fields: bio, education level, interests, goals
+- On submit: receives auth tokens and redirects to student dashboard
+
+### Step 3b: Instructor Profile (/signup/complete-profile/instructor)
+- Required: bio, expertise areas
+- Optional: experience, qualifications, LinkedIn URL
+- On submit: status set to PENDING, shown waiting screen
+- Cannot access instructor dashboard until admin approves
+
+### Instructor Enrollment (/admin/instructors)
+- Admin sees pending instructor applications
+- View full profile details
+- Enroll (approve) or Reject with reason
+- On enrollment: instructor can access dashboard
+- Notification sent to instructor on decision
+
+### Access Control
+- RequireRole component checks enrollmentStatus for instructors
+- PENDING instructors see "Enrollment Pending" page instead of dashboard
+- Only ENROLLED instructors can access instructor routes

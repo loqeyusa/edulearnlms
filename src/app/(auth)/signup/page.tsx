@@ -3,11 +3,10 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mail, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
 import {
   Card,
   CardContent,
@@ -19,7 +18,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/auth-context";
 import { authApi } from "@/lib/api";
-import { toast } from "@/lib/toast";
+import { showSuccess, showError } from "@/lib/toast";
 import type { AxiosError } from "axios";
 import type { ApiError } from "@/lib/api";
 
@@ -97,24 +96,28 @@ export default function SignupPage() {
     setIsLoading(true);
 
     try {
-      await authApi.signup({
+      const response = await authApi.signup({
         email: formData.email,
         password: formData.password,
         fullName: formData.fullName,
         role: formData.role,
       });
 
-      toast.success(
-        "Account created!",
-        "Please sign in with your new credentials."
-      );
-      router.push("/login");
+      showSuccess("Verification code sent to your email!");
+
+      const params = new URLSearchParams({
+        userId: response.data.userId,
+        email: formData.email,
+        role: formData.role,
+      });
+      router.push(`/signup/verify?${params.toString()}`);
     } catch (err) {
       const axiosError = err as AxiosError<ApiError>;
       const message =
         axiosError.response?.data?.message ||
         "Signup failed. Please try again.";
       setError(message);
+      showError(message);
     } finally {
       setIsLoading(false);
     }
@@ -186,20 +189,39 @@ export default function SignupPage() {
 
           <div className="space-y-2">
             <Label htmlFor="role">I want to</Label>
-            <Select
-              id="role"
-              value={formData.role}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  role: e.target.value as SignupRole,
-                }))
-              }
-              disabled={isLoading}
-            >
-              <option value="STUDENT">Learn (Student)</option>
-              <option value="INSTRUCTOR">Teach (Instructor)</option>
-            </Select>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setFormData((prev) => ({ ...prev, role: "STUDENT" }))}
+                disabled={isLoading}
+                className={`rounded-lg border-2 p-4 text-center transition-colors ${
+                  formData.role === "STUDENT"
+                    ? "border-primary bg-primary/5"
+                    : "border-muted hover:border-muted-foreground/50"
+                }`}
+              >
+                <div className="font-medium">Learn</div>
+                <div className="text-sm text-muted-foreground">As a Student</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormData((prev) => ({ ...prev, role: "INSTRUCTOR" }))}
+                disabled={isLoading}
+                className={`rounded-lg border-2 p-4 text-center transition-colors ${
+                  formData.role === "INSTRUCTOR"
+                    ? "border-primary bg-primary/5"
+                    : "border-muted hover:border-muted-foreground/50"
+                }`}
+              >
+                <div className="font-medium">Teach</div>
+                <div className="text-sm text-muted-foreground">As an Instructor</div>
+              </button>
+            </div>
+            {formData.role === "INSTRUCTOR" && (
+              <p className="text-xs text-muted-foreground">
+                Note: Instructor accounts require admin approval before accessing the dashboard.
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -248,10 +270,13 @@ export default function SignupPage() {
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Creating account...
+                Sending verification code...
               </>
             ) : (
-              "Create account"
+              <>
+                Continue
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </>
             )}
           </Button>
           <p className="text-center text-sm text-muted-foreground">

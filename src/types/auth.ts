@@ -1,6 +1,7 @@
 export type UserRole = "STUDENT" | "INSTRUCTOR" | "ADMIN";
 
 export type UserStatus = "ACTIVE" | "SUSPENDED" | "PENDING";
+export type EnrollmentStatus = "PENDING" | "ENROLLED" | "REJECTED";
 
 export interface User {
   id: string;
@@ -8,6 +9,7 @@ export interface User {
   fullName: string;
   role: UserRole;
   status?: UserStatus;
+  enrollmentStatus?: EnrollmentStatus;
   createdAt?: string;
 }
 
