@@ -1,4 +1,5 @@
 import { GraduationCap } from "lucide-react";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -14,12 +15,18 @@ export default function Home() {
           Modern learning management platform. Your journey to knowledge starts here.
         </p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <div className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90">
+          <Link
+            href="/signup"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
+          >
             Get Started
-          </div>
-          <div className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground">
-            Learn More
-          </div>
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
+            Sign In
+          </Link>
         </div>
       </div>
     </div>

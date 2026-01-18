@@ -22,31 +22,56 @@ src/
 ├── app/                    # Next.js App Router pages
 │   ├── globals.css         # Global styles with Tailwind and CSS variables
 │   ├── layout.tsx          # Root layout with providers
-│   └── page.tsx            # Home page
+│   ├── page.tsx            # Home page
+│   ├── (auth)/             # Auth route group
+│   │   ├── layout.tsx      # Auth layout (centered, branding)
+│   │   ├── login/page.tsx  # Login page
+│   │   └── signup/page.tsx # Signup page
+│   └── (protected)/        # Protected route group
+│       ├── layout.tsx      # RequireAuth wrapper
+│       └── dashboard/page.tsx
 ├── components/
+│   ├── auth/               # Auth guard components
+│   │   ├── require-auth.tsx
+│   │   └── require-role.tsx
 │   └── ui/                 # Reusable UI components (shadcn/ui style)
-│       ├── button.tsx      # Button component with variants
-│       └── toaster.tsx     # Toast notification component
+│       ├── button.tsx
+│       ├── card.tsx
+│       ├── input.tsx
+│       ├── label.tsx
+│       ├── select.tsx
+│       ├── alert.tsx
+│       └── toaster.tsx
 ├── contexts/               # React context providers
 │   ├── auth-context.tsx    # Authentication state management
-│   └── notification-context.tsx  # Notification state management
+│   └── notification-context.tsx
 ├── lib/
 │   ├── api/                # API client and configuration
-│   │   ├── index.ts        # Main exports
+│   │   ├── index.ts
 │   │   ├── client.ts       # Axios client with interceptors
 │   │   ├── config.ts       # API endpoints and base URL
 │   │   ├── auth.ts         # Auth API functions
-│   │   └── types.ts        # API types
-│   ├── utils.ts            # Utility functions (cn helper)
-│   └── toast.ts            # Toast helper functions
-├── providers/              # Application-wide providers
-│   ├── index.tsx           # Combined providers wrapper
-│   ├── query-provider.tsx  # TanStack Query provider
-│   └── theme-provider.tsx  # Theme provider (dark/light mode)
-└── types/                  # TypeScript type definitions
-    ├── auth.ts             # Auth-related types
-    └── notification.ts     # Notification types
+│   │   └── types.ts
+│   ├── utils.ts
+│   └── toast.ts
+├── providers/
+│   ├── index.tsx
+│   ├── query-provider.tsx
+│   └── theme-provider.tsx
+└── types/
+    ├── auth.ts
+    └── notification.ts
 ```
+
+## Routes
+- `/` - Home page (public)
+- `/login` - Login page
+- `/signup` - Signup page (student/instructor role selection)
+- `/dashboard` - Protected dashboard (requires auth)
+
+## Auth Guards
+- **RequireAuth** - Redirects to /login if not authenticated, blocks suspended users
+- **RequireRole** - Shows access denied if user role not in allowedRoles list
 
 ## Global Providers
 The app uses these providers (mounted in order):
@@ -81,6 +106,8 @@ Using Tailwind CSS v4 with shadcn/ui theming:
 - Theme configuration in `@theme` block
 
 ## Recent Changes
+- **Jan 2026**: Added auth pages (login, signup) with form validation
+- **Jan 2026**: Added RequireAuth and RequireRole guard components
 - **Jan 2026**: Added API client with Axios, token refresh, and error handling
 - **Jan 2026**: Added global providers (Query, Auth, Notifications, Theme, Toast)
 - **Jan 2026**: Initial project setup with Next.js, TypeScript, Tailwind CSS, shadcn/ui
