@@ -11,9 +11,9 @@ import {
   Shield,
   UserCog,
   FolderOpen,
-  PlusCircle,
   Video,
   ClipboardList,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/types/auth";
@@ -65,13 +65,7 @@ const instructorNavigation: NavSection[] = [
       { label: "Quizzes", href: "/instructor/quizzes", icon: ClipboardList },
       { label: "Assignments", href: "/instructor/assignments", icon: FileText },
       { label: "Live Sessions", href: "/instructor/live-sessions", icon: Video },
-    ],
-  },
-  {
-    title: "Communication",
-    items: [
-      { label: "Messages", href: "/instructor/messages", icon: MessageSquare },
-      { label: "Notifications", href: "/instructor/notifications", icon: Bell },
+      { label: "AI Tools", href: "/instructor/ai", icon: Sparkles },
     ],
   },
   {

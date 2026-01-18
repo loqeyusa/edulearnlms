@@ -57,9 +57,15 @@ src/
 │   │       ├── quizzes/
 │   │       │   ├── page.tsx        # Quiz list
 │   │       │   └── [id]/page.tsx   # Quiz builder with questions
-│   │       └── assignments/
-│   │           ├── page.tsx        # Assignment list
-│   │           └── [id]/page.tsx   # Grading interface
+│   │       ├── assignments/
+│   │       │   ├── page.tsx        # Assignment list
+│   │       │   └── [id]/page.tsx   # Grading interface
+│   │       ├── live-sessions/
+│   │       │   ├── page.tsx        # Sessions list with schedule/start/end
+│   │       │   └── [id]/page.tsx   # Session detail with attendance/recording
+│   │       └── ai/
+│   │           ├── page.tsx        # AI tools with notes/quiz generation
+│   │           └── history/page.tsx  # Generation history
 │   └── (admin)/                    # Admin routes
 │       ├── layout.tsx
 │       └── admin/page.tsx
@@ -89,7 +95,7 @@ src/
 │   │   ├── quizzes.ts              # Quiz attempts, submit, leaderboard
 │   │   ├── assignments.ts          # Submit, get submissions
 │   │   ├── storage.ts              # File upload via signed URL
-│   │   └── instructor.ts           # Instructor API methods
+│   │   └── instructor.ts           # Instructor API methods (courses, quizzes, sessions, AI)
 │   ├── utils.ts
 │   └── toast.ts
 ├── providers/
@@ -174,6 +180,28 @@ src/
 - Grade submission with score (0-100) and feedback
 - Resubmission handling (RESUBMITTED shows as pending)
 
+### Live Sessions (/instructor/live-sessions, /instructor/live-sessions/:id)
+- Schedule new sessions with course, title, description, date/time
+- View sessions by status (Live, Scheduled, Past)
+- Start/end/cancel session controls
+- Session detail page with:
+  - Session info (scheduled, actual start/end times)
+  - Attendance log with join/leave times and duration
+  - Recording management (set/view recording URL)
+
+### AI Tools (/instructor/ai, /instructor/ai/history)
+- Generate study notes on any topic
+  - Topic, context, difficulty inputs
+  - Preview generated content
+  - Copy to clipboard
+- Generate quiz questions
+  - Topic, context, difficulty, question count inputs
+  - Preview questions with correct answers
+  - Copy to clipboard
+- Token usage display
+- No auto-publish (preview only)
+- Generation history page with usage breakdown
+
 ## API Endpoints Used
 
 ### Student Endpoints
@@ -222,11 +250,26 @@ src/
 - GET /assignments/:id
 - GET /assignments/:id/submissions
 - POST /assignments/submissions/:submissionId/grade
+- GET /live-sessions/my-sessions
+- POST /live-sessions
+- GET /live-sessions/:id
+- POST /live-sessions/:id/start
+- POST /live-sessions/:id/end
+- POST /live-sessions/:id/cancel
+- GET /live-sessions/:id/attendance
+- POST /live-sessions/:id/recording
+- GET /live-sessions/:id/recording
+- POST /ai-tools/generate/notes
+- POST /ai-tools/generate/quiz
+- GET /ai-tools/usage
+- GET /ai-tools/history
 
 ## Environment Variables
 - NEXT_PUBLIC_AGORA_APP_ID - Agora App ID for live video
 
 ## Recent Changes
+- **Jan 2026**: Added instructor AI tools with notes/quiz generation and history
+- **Jan 2026**: Added instructor live sessions with scheduling, start/end, attendance, recording
 - **Jan 2026**: Added instructor assignment grading with submissions list and feedback
 - **Jan 2026**: Added instructor quiz builder with MCQ/MULTI_SELECT and leaderboard
 - **Jan 2026**: Added instructor course builder with modules and lessons
@@ -247,3 +290,4 @@ src/
 - No cross-role UI leaks
 - Published content only for students
 - Strictly follow backend API documentation
+- No auto-publish for AI-generated content

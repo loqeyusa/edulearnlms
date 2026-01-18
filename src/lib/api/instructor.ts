@@ -226,6 +226,79 @@ export interface CreateLiveSessionRequest {
   scheduledStart: string;
 }
 
+export interface GenerateNotesRequest {
+  topic: string;
+  context?: string;
+  lessonId?: string;
+  difficulty?: "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+  maxTokens?: number;
+}
+
+export interface GenerateQuizRequest {
+  topic: string;
+  context?: string;
+  lessonId?: string;
+  questionCount?: number;
+  difficulty?: "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+  questionTypes?: ("MCQ" | "MULTI_SELECT")[];
+}
+
+export interface AIGenerationResponse {
+  generationId: string;
+  notes: {
+    title: string;
+    summary: string;
+    sections: Array<{
+      heading: string;
+      content: string;
+      keyPoints: string[];
+    }>;
+    keyTerms: Array<{
+      term: string;
+      definition: string;
+    }>;
+  };
+  tokensUsed: number;
+  model: string;
+  createdAt: string;
+}
+
+export interface AIQuizGenerationResponse {
+  generationId: string;
+  quiz: {
+    title: string;
+    description: string;
+    questions: Array<{
+      questionText: string;
+      questionType: "MCQ" | "MULTI_SELECT";
+      options: string[];
+      correctAnswer: string | string[];
+      explanation: string;
+    }>;
+  };
+  tokensUsed: number;
+  model: string;
+  createdAt: string;
+}
+
+export interface AIUsageResponse {
+  totalTokensUsed: number;
+  totalGenerations: number;
+  breakdown: {
+    notes: { count: number; tokens: number };
+    quiz: { count: number; tokens: number };
+  };
+}
+
+export interface AIGeneration {
+  id: string;
+  type: "notes" | "quiz";
+  topic: string;
+  tokensUsed: number;
+  createdAt: string;
+  published: boolean;
+}
+
 export const instructorApi = {
   getMyCourses: () =>
     apiClient.get<{ courses: InstructorCourse[] }>("/courses"),
@@ -340,4 +413,22 @@ export const instructorApi = {
 
   getSessionAttendance: (id: string) =>
     apiClient.get<{ attendance: Array<{ userId: string; fullName: string; joinedAt: string; leftAt?: string; durationMinutes: number }> }>(`/live-sessions/${id}/attendance`),
+
+  getSession: (id: string) =>
+    apiClient.get<InstructorLiveSession>(`/live-sessions/${id}`),
+
+  setRecording: (id: string, data: { recordingUrl: string; resourceId?: string; sid?: string }) =>
+    apiClient.post(`/live-sessions/${id}/recording`, data),
+
+  getRecording: (id: string) =>
+    apiClient.get<{ recordingUrl?: string }>(`/live-sessions/${id}/recording`),
+
+  generateNotes: (data: GenerateNotesRequest) =>
+    apiClient.post<AIGenerationResponse>("/ai-tools/generate/notes", data),
+
+  generateQuiz: (data: GenerateQuizRequest) =>
+    apiClient.post<AIQuizGenerationResponse>("/ai-tools/generate/quiz", data),
+
+  getAIUsage: () =>
+    apiClient.get<AIUsageResponse>("/ai-tools/usage"),
 };
