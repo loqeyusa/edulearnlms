@@ -79,23 +79,20 @@ const instructorNavigation: NavSection[] = [
 const adminNavigation: NavSection[] = [
   {
     items: [
-      { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+      { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
       { label: "Users", href: "/admin/users", icon: Users },
-      { label: "Courses", href: "/admin/courses", icon: BookOpen },
     ],
   },
   {
-    title: "Management",
+    title: "Governance",
     items: [
-      { label: "Instructors", href: "/admin/instructors", icon: UserCog },
-      { label: "Students", href: "/admin/students", icon: GraduationCap },
-      { label: "Reports", href: "/admin/reports", icon: BarChart3 },
+      { label: "Courses", href: "/admin/courses", icon: BookOpen },
+      { label: "Quizzes", href: "/admin/quizzes", icon: ClipboardList },
     ],
   },
   {
     title: "System",
     items: [
-      { label: "Security", href: "/admin/security", icon: Shield },
       { label: "Settings", href: "/admin/settings", icon: Settings },
     ],
   },

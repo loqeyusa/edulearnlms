@@ -267,7 +267,48 @@ src/
 ## Environment Variables
 - NEXT_PUBLIC_AGORA_APP_ID - Agora App ID for live video
 
+## Admin Features
+
+### Dashboard (/admin/dashboard)
+- Platform metrics overview
+- User counts (total, students, instructors, admins)
+- Course status (published, draft, archived counts)
+- Quiz statistics with pass rates
+- AI usage summary (total platform tokens, by instructor)
+- Live sessions overview
+- Attention alerts (suspended users, draft courses)
+
+### Users (/admin/users, /admin/users/:id)
+- User list with search, role filter, status filter
+- Pagination support
+- Suspend/activate user actions with reason
+- User detail page with activity summary:
+  - Courses enrolled/completed (for students)
+  - Courses created/students enrolled (for instructors)
+  - Quiz attempts and average scores
+  - Assignments submitted
+  - Live sessions attended
+
+### Courses Governance (/admin/courses)
+- Course list with status filter
+- Force publish draft courses
+- Archive published courses
+- Republish archived courses
+- Delete courses (with reason)
+- Read-only inspection
+
+### Quizzes Governance (/admin/quizzes)
+- Quiz statistics overview
+- Pass rates per quiz
+- Low pass rate alerts
+- Reset quiz attempts (emergency feature)
+  - Requires quiz ID, user ID, and reason
+
 ## Recent Changes
+- **Jan 2026**: Added admin dashboard with platform metrics
+- **Jan 2026**: Added admin users management with suspend/activate controls
+- **Jan 2026**: Added admin courses governance with publish/archive controls
+- **Jan 2026**: Added admin quizzes governance with statistics and reset attempts
 - **Jan 2026**: Added instructor AI tools with notes/quiz generation and history
 - **Jan 2026**: Added instructor live sessions with scheduling, start/end, attendance, recording
 - **Jan 2026**: Added instructor assignment grading with submissions list and feedback
