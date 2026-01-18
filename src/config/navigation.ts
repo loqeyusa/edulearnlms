@@ -13,6 +13,7 @@ import {
   FolderOpen,
   PlusCircle,
   Video,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/types/auth";
@@ -54,40 +55,23 @@ const studentNavigation: NavSection[] = [
 const instructorNavigation: NavSection[] = [
   {
     items: [
-      { label: "Dashboard", href: "/instructor", icon: LayoutDashboard },
+      { label: "Dashboard", href: "/instructor/dashboard", icon: LayoutDashboard },
       { label: "My Courses", href: "/instructor/courses", icon: FolderOpen },
-      {
-        label: "Create Course",
-        href: "/instructor/courses/new",
-        icon: PlusCircle,
-      },
     ],
   },
   {
     title: "Teaching",
     items: [
-      { label: "Students", href: "/instructor/students", icon: GraduationCap },
-      {
-        label: "Assignments",
-        href: "/instructor/assignments",
-        icon: FileText,
-      },
-      { label: "Analytics", href: "/instructor/analytics", icon: BarChart3 },
+      { label: "Quizzes", href: "/instructor/quizzes", icon: ClipboardList },
+      { label: "Assignments", href: "/instructor/assignments", icon: FileText },
+      { label: "Live Sessions", href: "/instructor/live-sessions", icon: Video },
     ],
   },
   {
     title: "Communication",
     items: [
-      {
-        label: "Messages",
-        href: "/instructor/messages",
-        icon: MessageSquare,
-      },
-      {
-        label: "Notifications",
-        href: "/instructor/notifications",
-        icon: Bell,
-      },
+      { label: "Messages", href: "/instructor/messages", icon: MessageSquare },
+      { label: "Notifications", href: "/instructor/notifications", icon: Bell },
     ],
   },
   {

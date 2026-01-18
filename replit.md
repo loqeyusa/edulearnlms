@@ -47,8 +47,19 @@ src/
 │   │       │   └── leaderboard/page.tsx
 │   │       └── assignments/[id]/page.tsx  # View, submit, feedback
 │   ├── (instructor)/               # Instructor routes
-│   │   ├── layout.tsx
-│   │   └── instructor/page.tsx
+│   │   ├── layout.tsx              # RequireRole INSTRUCTOR guard
+│   │   └── instructor/
+│   │       ├── page.tsx            # Redirects to dashboard
+│   │       ├── dashboard/page.tsx  # Dashboard with stats
+│   │       ├── courses/
+│   │       │   ├── page.tsx        # Course list
+│   │       │   └── [courseId]/page.tsx  # Course builder with modules/lessons
+│   │       ├── quizzes/
+│   │       │   ├── page.tsx        # Quiz list
+│   │       │   └── [id]/page.tsx   # Quiz builder with questions
+│   │       └── assignments/
+│   │           ├── page.tsx        # Assignment list
+│   │           └── [id]/page.tsx   # Grading interface
 │   └── (admin)/                    # Admin routes
 │       ├── layout.tsx
 │       └── admin/page.tsx
@@ -77,7 +88,8 @@ src/
 │   │   ├── live-sessions.ts        # Join, leave, attendance, recording
 │   │   ├── quizzes.ts              # Quiz attempts, submit, leaderboard
 │   │   ├── assignments.ts          # Submit, get submissions
-│   │   └── storage.ts              # File upload via signed URL
+│   │   ├── storage.ts              # File upload via signed URL
+│   │   └── instructor.ts           # Instructor API methods
 │   ├── utils.ts
 │   └── toast.ts
 ├── providers/
@@ -130,7 +142,41 @@ src/
 - Submission history
 - Resubmission support (if allowed)
 
+## Instructor Features
+
+### Dashboard (/instructor/dashboard)
+- Course stats (total, published, drafts)
+- Total enrollments across courses
+- Quiz stats (published/draft)
+- Upcoming live sessions overview
+- Quick links to courses, quizzes, assignments
+
+### Course Builder (/instructor/courses, /instructor/courses/:courseId)
+- Course list with search and status filter
+- Create new course
+- Edit course title, description, status
+- Add/delete modules with ordering
+- Add/delete lessons within modules
+- Publish/unpublish course toggle
+
+### Quiz Builder (/instructor/quizzes, /instructor/quizzes/:id)
+- Quiz list across all courses
+- Create new quiz (select course + title)
+- Edit quiz settings (title, description, time limit, pass threshold)
+- Add/delete questions
+- MCQ and MULTI_SELECT question types with multiple correct answers
+- View quiz leaderboard
+- Publish/unpublish quiz toggle
+
+### Assignment Grading (/instructor/assignments, /instructor/assignments/:id)
+- Assignment list from instructor's courses
+- View submissions with status (PENDING, GRADED, RESUBMITTED)
+- Grade submission with score (0-100) and feedback
+- Resubmission handling (RESUBMITTED shows as pending)
+
 ## API Endpoints Used
+
+### Student Endpoints
 - GET /progress/my-courses
 - GET /progress/courses/:courseId
 - POST /progress/lessons/:lessonId/complete
@@ -152,10 +198,39 @@ src/
 - GET /assignments/:id/my-submissions
 - POST /storage/upload-url
 
+### Instructor Endpoints
+- GET /courses (list instructor's courses)
+- POST /courses (create course)
+- GET /courses/:id
+- PUT /courses/:id (update course)
+- GET /courses/:courseId/modules
+- POST /courses/:courseId/modules
+- PUT /courses/:courseId/modules/:id
+- DELETE /courses/:courseId/modules/:id
+- GET /modules/:moduleId/lessons
+- POST /modules/:moduleId/lessons
+- PUT /modules/:moduleId/lessons/:lessonId
+- DELETE /modules/:moduleId/lessons/:lessonId
+- GET /quizzes/course/:courseId
+- POST /quizzes
+- GET /quizzes/:id
+- PUT /quizzes/:id
+- POST /quizzes/:quizId/questions
+- PUT /quizzes/:quizId/questions/:questionId
+- DELETE /quizzes/:quizId/questions/:questionId
+- GET /quizzes/:id/leaderboard
+- GET /assignments/:id
+- GET /assignments/:id/submissions
+- POST /assignments/submissions/:submissionId/grade
+
 ## Environment Variables
 - NEXT_PUBLIC_AGORA_APP_ID - Agora App ID for live video
 
 ## Recent Changes
+- **Jan 2026**: Added instructor assignment grading with submissions list and feedback
+- **Jan 2026**: Added instructor quiz builder with MCQ/MULTI_SELECT and leaderboard
+- **Jan 2026**: Added instructor course builder with modules and lessons
+- **Jan 2026**: Added instructor dashboard with course/quiz stats
 - **Jan 2026**: Added student live sessions with Agora integration and recording playback
 - **Jan 2026**: Added student quizzes with timer, results, leaderboard
 - **Jan 2026**: Added student assignments with file upload and feedback
@@ -171,3 +246,4 @@ src/
 - No hardcoded role assumptions
 - No cross-role UI leaks
 - Published content only for students
+- Strictly follow backend API documentation
