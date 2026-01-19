@@ -35,13 +35,19 @@ export default function AdminInstructorsPage() {
   const [reason, setReason] = useState("");
   const [viewDetails, setViewDetails] = useState<PendingInstructor | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["admin", "instructors", "pending"],
     queryFn: async () => {
       const response = await adminApi.getPendingInstructors();
-      return { instructors: response.data.users || [] };
+      console.log("Pending instructors response:", response.data);
+      const users = response.data.users || response.data.data || [];
+      return { instructors: users };
     },
   });
+
+  if (error) {
+    console.error("Error fetching pending instructors:", error);
+  }
 
   const enrollMutation = useMutation({
     mutationFn: (params: { instructorId: string; status: "ACTIVE" | "SUSPENDED"; reason: string }) =>
