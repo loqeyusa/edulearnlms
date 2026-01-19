@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { authApi } from "@/lib/api";
+import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/lib/toast";
 import type { AxiosError } from "axios";
 import type { ApiError } from "@/lib/api";
@@ -25,6 +26,7 @@ function VerifyOtpContent() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
   const role = searchParams.get("role") as "STUDENT" | "INSTRUCTOR" | null;
+  const { login } = useAuth();
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [isLoading, setIsLoading] = useState(false);
@@ -91,13 +93,28 @@ function VerifyOtpContent() {
 
     try {
       const response = await authApi.verifyOtp({ email, code });
+      const { accessToken, refreshToken, user, requiresProfile, pendingApproval, canAccessDashboard } = response.data;
 
       toast.success("Email verified successfully!");
 
-      if (response.data.role === "STUDENT") {
-        router.push(`/signup/complete-profile/student?userId=${response.data.userId}`);
-      } else {
-        router.push(`/signup/complete-profile/instructor?userId=${response.data.userId}`);
+      login(accessToken, refreshToken, {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+      });
+
+      if (requiresProfile) {
+        if (user.role === "STUDENT") {
+          router.push("/signup/complete-profile/student");
+        } else {
+          router.push("/signup/complete-profile/instructor");
+        }
+      } else if (pendingApproval) {
+        router.push("/pending-approval");
+      } else if (canAccessDashboard) {
+        const dashboardPath = user.role === "STUDENT" ? "/student" : user.role === "INSTRUCTOR" ? "/instructor" : "/admin";
+        router.push(dashboardPath);
       }
     } catch (err) {
       const axiosError = err as AxiosError<ApiError>;

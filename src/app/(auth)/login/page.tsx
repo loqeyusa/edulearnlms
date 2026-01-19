@@ -73,7 +73,14 @@ export default function LoginPage() {
         password: formData.password,
       });
 
-      const { accessToken, refreshToken, user } = response.data;
+      const { 
+        accessToken, 
+        refreshToken, 
+        user,
+        requiresProfile,
+        pendingApproval,
+        canAccessDashboard 
+      } = response.data;
 
       if (user.status === "SUSPENDED") {
         setError("Your account has been suspended. Please contact support.");
@@ -82,8 +89,26 @@ export default function LoginPage() {
       }
 
       login(accessToken, refreshToken, user);
-      toast.success("Welcome back!", `Logged in as ${user.fullName}`);
-      router.push("/dashboard");
+
+      if (requiresProfile) {
+        toast.success("Please complete your profile");
+        if (user.role === "STUDENT") {
+          router.push("/signup/complete-profile/student");
+        } else if (user.role === "INSTRUCTOR") {
+          router.push("/signup/complete-profile/instructor");
+        }
+      } else if (pendingApproval) {
+        router.push("/pending-approval");
+      } else if (canAccessDashboard) {
+        toast.success("Welcome back!", `Logged in as ${user.fullName}`);
+        const dashboardPath = 
+          user.role === "STUDENT" ? "/student" : 
+          user.role === "INSTRUCTOR" ? "/instructor" : 
+          "/admin";
+        router.push(dashboardPath);
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err) {
       const axiosError = err as AxiosError<ApiError>;
       const message =

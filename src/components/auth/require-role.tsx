@@ -43,6 +43,23 @@ export function RequireRole({
     }
   }, [user, logout, router]);
 
+  useEffect(() => {
+    if (user?.status === "PENDING_PROFILE") {
+      if (user.role === "STUDENT") {
+        router.replace("/signup/complete-profile/student");
+      } else if (user.role === "INSTRUCTOR") {
+        router.replace("/signup/complete-profile/instructor");
+      }
+    }
+  }, [user, router]);
+
+  useEffect(() => {
+    if (user?.status === "PENDING_ENROLLMENT" || 
+        (user?.role === "INSTRUCTOR" && user?.enrollmentStatus === "PENDING")) {
+      router.replace("/pending-approval");
+    }
+  }, [user, router]);
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -59,7 +76,16 @@ export function RequireRole({
     return null;
   }
 
-  if (user.role === "INSTRUCTOR" && user.enrollmentStatus === "PENDING") {
+  if (user.status === "PENDING_PROFILE") {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (user.status === "PENDING_ENROLLMENT" || 
+      (user.role === "INSTRUCTOR" && user.enrollmentStatus === "PENDING")) {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
         <Card className="max-w-md">
@@ -77,7 +103,10 @@ export function RequireRole({
               An administrator will review your application and activate your account.
               You will be notified via email once approved.
             </p>
-            <Button variant="outline" onClick={() => logout()}>
+            <Button variant="outline" onClick={() => {
+              logout();
+              router.push("/login");
+            }}>
               Sign Out
             </Button>
           </CardContent>

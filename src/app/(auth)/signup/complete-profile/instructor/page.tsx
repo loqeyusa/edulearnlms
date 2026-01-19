@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, BookOpen, Clock, CheckCircle } from "lucide-react";
+import { useState, Suspense } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, BookOpen, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { authApi } from "@/lib/api";
+import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/lib/toast";
 import type { AxiosError } from "axios";
 import type { ApiError } from "@/lib/api";
@@ -40,12 +41,10 @@ const EXPERTISE_OPTIONS = [
 
 function InstructorProfileContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const userId = searchParams.get("userId");
+  const { user, login, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isCompleted, setIsCompleted] = useState(false);
   const [formData, setFormData] = useState({
     bio: "",
     experience: "",
@@ -54,11 +53,18 @@ function InstructorProfileContent() {
     expertise: [] as string[],
   });
 
-  useEffect(() => {
-    if (!userId) {
-      router.replace("/signup");
-    }
-  }, [userId, router]);
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[200px] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || !user) {
+    router.replace("/signup");
+    return null;
+  }
 
   const toggleExpertise = (expertise: string) => {
     setFormData((prev) => ({
@@ -71,7 +77,6 @@ function InstructorProfileContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userId) return;
 
     if (!formData.bio.trim()) {
       setError("Please provide a bio about yourself");
@@ -87,8 +92,7 @@ function InstructorProfileContent() {
     setError(null);
 
     try {
-      await authApi.completeInstructorProfile({
-        userId,
+      const response = await authApi.completeInstructorProfile({
         bio: formData.bio,
         experience: formData.experience || undefined,
         qualifications: formData.qualifications || undefined,
@@ -96,8 +100,25 @@ function InstructorProfileContent() {
         expertise: formData.expertise,
       });
 
-      toast.success("Profile submitted for review!");
-      setIsCompleted(true);
+      const { accessToken, refreshToken, user: updatedUser, pendingApproval, canAccessDashboard } = response.data;
+
+      login(accessToken, refreshToken, {
+        id: updatedUser.id,
+        email: updatedUser.email,
+        fullName: updatedUser.fullName,
+        role: updatedUser.role,
+        status: updatedUser.status as "PENDING_ENROLLMENT",
+      });
+
+      if (pendingApproval) {
+        toast.success("Profile submitted for review!");
+        router.push("/pending-approval");
+      } else if (canAccessDashboard) {
+        toast.success("Profile completed! Welcome to EduLearn!");
+        router.push("/instructor");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err) {
       const axiosError = err as AxiosError<ApiError>;
       const message =
@@ -108,59 +129,6 @@ function InstructorProfileContent() {
       setIsLoading(false);
     }
   };
-
-  if (!userId) {
-    return (
-      <div className="flex min-h-[200px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (isCompleted) {
-    return (
-      <Card>
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
-            <Clock className="h-8 w-8 text-amber-600 dark:text-amber-400" />
-          </div>
-          <CardTitle>Application Submitted</CardTitle>
-          <CardDescription>Your instructor application is pending review</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="rounded-lg border bg-muted/50 p-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              An administrator will review your application and approve your account. You will be
-              notified via email once your account is activated.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <CheckCircle className="h-5 w-5 text-green-500" />
-              <span className="text-sm">Email verified</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <CheckCircle className="h-5 w-5 text-green-500" />
-              <span className="text-sm">Profile completed</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5 text-amber-500" />
-              <span className="text-sm">Awaiting admin approval</span>
-            </div>
-          </div>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-4">
-          <Button variant="outline" className="w-full" onClick={() => router.push("/login")}>
-            Go to Login
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            You can log in after your account is approved by an administrator
-          </p>
-        </CardFooter>
-      </Card>
-    );
-  }
 
   return (
     <Card>

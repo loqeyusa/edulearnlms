@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, Suspense } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, GraduationCap, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -54,9 +53,7 @@ const INTEREST_OPTIONS = [
 
 function StudentProfileContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const userId = searchParams.get("userId");
-  const { setAuthState } = useAuth();
+  const { user, login, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,11 +64,18 @@ function StudentProfileContent() {
     interests: [] as string[],
   });
 
-  useEffect(() => {
-    if (!userId) {
-      router.replace("/signup");
-    }
-  }, [userId, router]);
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[200px] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || !user) {
+    router.replace("/signup");
+    return null;
+  }
 
   const toggleInterest = (interest: string) => {
     setFormData((prev) => ({
@@ -84,31 +88,35 @@ function StudentProfileContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userId) return;
 
     setIsLoading(true);
     setError(null);
 
     try {
       const response = await authApi.completeStudentProfile({
-        userId,
         bio: formData.bio || undefined,
         educationLevel: formData.educationLevel || undefined,
         goals: formData.goals || undefined,
         interests: formData.interests.length > 0 ? formData.interests : undefined,
       });
 
+      const { accessToken, refreshToken, user: updatedUser, canAccessDashboard } = response.data;
+
       toast.success("Profile completed! Welcome to EduLearn!");
 
-      setAuthState({
-        user: response.data.user,
-        accessToken: response.data.accessToken,
-        refreshToken: response.data.refreshToken,
-        isAuthenticated: true,
-        isLoading: false,
+      login(accessToken, refreshToken, {
+        id: updatedUser.id,
+        email: updatedUser.email,
+        fullName: updatedUser.fullName,
+        role: updatedUser.role,
+        status: updatedUser.status as "ACTIVE",
       });
 
-      router.push("/student");
+      if (canAccessDashboard) {
+        router.push("/student");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err) {
       const axiosError = err as AxiosError<ApiError>;
       const message =
@@ -119,14 +127,6 @@ function StudentProfileContent() {
       setIsLoading(false);
     }
   };
-
-  if (!userId) {
-    return (
-      <div className="flex min-h-[200px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   return (
     <Card>
