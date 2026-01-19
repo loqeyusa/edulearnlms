@@ -39,7 +39,7 @@ export default function AdminInstructorsPage() {
     queryKey: ["admin", "instructors", "pending"],
     queryFn: async () => {
       const response = await adminApi.getPendingInstructors();
-      return response.data;
+      return { instructors: response.data.users || [] };
     },
   });
 

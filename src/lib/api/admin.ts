@@ -175,8 +175,11 @@ export const adminApi = {
     api.get<{ logs: AuditLog[]; pagination: Pagination }>("/admin/audit-logs", params),
 
   getPendingInstructors: () =>
-    api.get<{ instructors: PendingInstructor[] }>("/admin/instructors/pending"),
+    api.get<{ users: PendingInstructor[]; pagination: Pagination }>("/admin/users", { 
+      role: "INSTRUCTOR", 
+      enrollmentStatus: "PENDING" 
+    }),
 
   enrollInstructor: (instructorId: string, data: { action: "ENROLL" | "REJECT"; reason?: string }) =>
-    api.post<{ message: string }>(`/admin/instructors/${instructorId}/enroll`, data),
+    api.post<{ message: string }>(`/admin/users/${instructorId}/enroll`, data),
 };
