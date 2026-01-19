@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FileText, Calendar, CheckCircle, Clock, Loader2 } from "lucide-react";
+import { FileText, Calendar, CheckCircle, BookOpen, Loader2 } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { api } from "@/lib/api/client";
+import { progressApi } from "@/lib/api";
 
 interface Assignment {
   id: string;
@@ -25,22 +25,24 @@ interface Assignment {
 }
 
 export default function StudentAssignmentsPage() {
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [assignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [enrolledCourses, setEnrolledCourses] = useState<string[]>([]);
 
   useEffect(() => {
-    const fetchAssignments = async () => {
+    const fetchData = async () => {
       try {
-        const response = await api.get<{ assignments: Assignment[] }>("/assignments/my-assignments");
-        setAssignments(response.data.assignments || []);
+        const progressRes = await progressApi.getMyCoursesProgress().catch(() => ({ data: { courses: [] } }));
+        const courses = progressRes.data.courses || [];
+        setEnrolledCourses(courses.map((c) => c.courseTitle));
       } catch (error) {
-        console.error("Failed to fetch assignments:", error);
+        console.error("Failed to fetch data:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchAssignments();
+    fetchData();
   }, []);
 
   const formatDate = (dateString: string) => {
@@ -88,9 +90,27 @@ export default function StudentAssignmentsPage() {
           <CardContent className="flex flex-col items-center justify-center py-12">
             <FileText className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">No assignments yet</h3>
-            <p className="text-muted-foreground text-center">
+            <p className="text-muted-foreground text-center mb-4">
               Assignments from your enrolled courses will appear here.
             </p>
+            {enrolledCourses.length > 0 && (
+              <div className="text-sm text-muted-foreground">
+                <p className="mb-2">Your enrolled courses:</p>
+                <ul className="list-disc list-inside">
+                  {enrolledCourses.map((title, idx) => (
+                    <li key={idx}>{title}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {enrolledCourses.length === 0 && (
+              <Link href="/student/courses">
+                <Button variant="outline">
+                  <BookOpen className="mr-2 h-4 w-4" />
+                  Browse Courses
+                </Button>
+              </Link>
+            )}
           </CardContent>
         </Card>
       ) : (
