@@ -40,6 +40,11 @@ export default function AdminInstructorsPage() {
     queryFn: async () => {
       const response = await adminApi.getPendingInstructors();
       console.log("Pending instructors response:", response.data);
+      
+      // Also fetch all instructors for debugging
+      const allInstructorsResponse = await adminApi.getUsers({ role: "INSTRUCTOR" });
+      console.log("All instructors:", allInstructorsResponse.data);
+      
       const users = response.data.users || response.data.data || [];
       return { instructors: users };
     },
