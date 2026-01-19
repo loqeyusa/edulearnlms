@@ -177,9 +177,9 @@ export const adminApi = {
   getPendingInstructors: () =>
     api.get<{ users: PendingInstructor[]; pagination: Pagination }>("/admin/users", { 
       role: "INSTRUCTOR", 
-      enrollmentStatus: "PENDING" 
+      status: "PENDING_ENROLLMENT" 
     }),
 
-  enrollInstructor: (instructorId: string, data: { action: "ENROLL" | "REJECT"; reason?: string }) =>
-    api.post<{ message: string }>(`/admin/users/${instructorId}/enroll`, data),
+  enrollInstructor: (instructorId: string, status: "ACTIVE" | "SUSPENDED", reason: string) =>
+    api.put<{ message: string }>(`/admin/users/${instructorId}/status`, { status, reason }),
 };

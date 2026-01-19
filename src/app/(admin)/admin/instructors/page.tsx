@@ -44,15 +44,12 @@ export default function AdminInstructorsPage() {
   });
 
   const enrollMutation = useMutation({
-    mutationFn: (params: { instructorId: string; action: "ENROLL" | "REJECT"; reason?: string }) =>
-      adminApi.enrollInstructor(params.instructorId, {
-        action: params.action,
-        reason: params.reason,
-      }),
+    mutationFn: (params: { instructorId: string; status: "ACTIVE" | "SUSPENDED"; reason: string }) =>
+      adminApi.enrollInstructor(params.instructorId, params.status, params.reason),
     onSuccess: (_, variables) => {
       showSuccess(
-        variables.action === "ENROLL"
-          ? "Instructor enrolled successfully!"
+        variables.status === "ACTIVE"
+          ? "Instructor approved successfully!"
           : "Application rejected"
       );
       queryClient.invalidateQueries({ queryKey: ["admin", "instructors", "pending"] });
@@ -66,12 +63,13 @@ export default function AdminInstructorsPage() {
 
   const handleEnroll = () => {
     if (!enrollDialog) return;
-    if (enrollDialog.action === "REJECT" && !reason.trim()) return;
+    const isApprove = enrollDialog.action === "ENROLL";
+    if (!isApprove && !reason.trim()) return;
 
     enrollMutation.mutate({
       instructorId: enrollDialog.instructor.id,
-      action: enrollDialog.action,
-      reason: reason.trim() || undefined,
+      status: isApprove ? "ACTIVE" : "SUSPENDED",
+      reason: reason.trim() || (isApprove ? "Approved by admin" : ""),
     });
   };
 
