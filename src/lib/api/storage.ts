@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface UploadUrlResponse {
   uploadUrl: string;
@@ -13,10 +13,10 @@ export interface DownloadUrlResponse {
 
 export const storageApi = {
   getUploadUrl: (fileName: string, contentType: string) =>
-    apiClient.post<UploadUrlResponse>("/storage/upload-url", { fileName, contentType }),
+    api.post<UploadUrlResponse>("/storage/upload-url", { fileName, contentType }),
 
   getDownloadUrl: (objectPath: string) =>
-    apiClient.get<DownloadUrlResponse>(`/storage/download-url`, { params: { objectPath } }),
+    api.get<DownloadUrlResponse>(`/storage/download-url`, { objectPath }),
 
   uploadFile: async (file: File): Promise<string> => {
     const { data } = await storageApi.getUploadUrl(file.name, file.type);

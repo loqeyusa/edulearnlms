@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface CourseProgress {
   courseId: string;
@@ -28,19 +28,19 @@ export interface CourseProgressDetail {
 
 export const progressApi = {
   getMyCoursesProgress: () =>
-    apiClient.get<MyCoursesProgressResponse>("/progress/my-courses"),
+    api.get<MyCoursesProgressResponse>("/progress/my-courses"),
 
   getCourseProgress: (courseId: string) =>
-    apiClient.get<CourseProgressDetail>(`/progress/courses/${courseId}`),
+    api.get<CourseProgressDetail>(`/progress/courses/${courseId}`),
 
   getLessonProgress: (lessonId: string) =>
-    apiClient.get<LessonProgress>(`/progress/lessons/${lessonId}`),
+    api.get<LessonProgress>(`/progress/lessons/${lessonId}`),
 
   updateLessonProgress: (
     lessonId: string,
     data: { status?: string; timeSpentSeconds?: number }
-  ) => apiClient.post(`/progress/lessons/${lessonId}`, data),
+  ) => api.post(`/progress/lessons/${lessonId}`, data),
 
   markLessonComplete: (lessonId: string) =>
-    apiClient.post(`/progress/lessons/${lessonId}/complete`),
+    api.post(`/progress/lessons/${lessonId}/complete`),
 };

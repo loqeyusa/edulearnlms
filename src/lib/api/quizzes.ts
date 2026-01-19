@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface QuizQuestion {
   id: string;
@@ -65,23 +65,23 @@ export interface LeaderboardResponse {
 
 export const quizzesApi = {
   getByCourse: (courseId: string) =>
-    apiClient.get<{ quizzes: Quiz[] }>(`/quizzes/course/${courseId}`),
+    api.get<{ quizzes: Quiz[] }>(`/quizzes/course/${courseId}`),
 
   getQuiz: (id: string) =>
-    apiClient.get<Quiz>(`/quizzes/${id}`),
+    api.get<Quiz>(`/quizzes/${id}`),
 
   startAttempt: (quizId: string) =>
-    apiClient.post<QuizAttempt>(`/quizzes/${quizId}/attempts`),
+    api.post<QuizAttempt>(`/quizzes/${quizId}/attempts`),
 
   submitAttempt: (attemptId: string, answers: { questionId: string; answer: string | string[] }[]) =>
-    apiClient.post<QuizSubmissionResult>(`/quizzes/attempts/${attemptId}/submit`, { answers }),
+    api.post<QuizSubmissionResult>(`/quizzes/attempts/${attemptId}/submit`, { answers }),
 
   getAttempt: (attemptId: string) =>
-    apiClient.get<QuizAttempt>(`/quizzes/attempts/${attemptId}`),
+    api.get<QuizAttempt>(`/quizzes/attempts/${attemptId}`),
 
   getMyAttempts: (quizId: string) =>
-    apiClient.get<{ attempts: QuizAttempt[] }>(`/quizzes/${quizId}/my-attempts`),
+    api.get<{ attempts: QuizAttempt[] }>(`/quizzes/${quizId}/my-attempts`),
 
   getLeaderboard: (quizId: string) =>
-    apiClient.get<LeaderboardResponse>(`/quizzes/${quizId}/leaderboard`),
+    api.get<LeaderboardResponse>(`/quizzes/${quizId}/leaderboard`),
 };

@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface Assignment {
   id: string;
@@ -28,11 +28,11 @@ export interface AssignmentSubmission {
 
 export const assignmentsApi = {
   getAssignment: (id: string) =>
-    apiClient.get<Assignment>(`/assignments/${id}`),
+    api.get<Assignment>(`/assignments/${id}`),
 
   submit: (id: string, data: { textContent?: string; fileUrls?: string[] }) =>
-    apiClient.post<AssignmentSubmission>(`/assignments/${id}/submissions`, data),
+    api.post<AssignmentSubmission>(`/assignments/${id}/submissions`, data),
 
   getMySubmissions: (id: string) =>
-    apiClient.get<{ submissions: AssignmentSubmission[] }>(`/assignments/${id}/my-submissions`),
+    api.get<{ submissions: AssignmentSubmission[] }>(`/assignments/${id}/my-submissions`),
 };

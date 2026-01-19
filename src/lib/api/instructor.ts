@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface InstructorCourse {
   id: string;
@@ -301,134 +301,134 @@ export interface AIGeneration {
 
 export const instructorApi = {
   getMyCourses: () =>
-    apiClient.get<{ courses: InstructorCourse[] }>("/courses"),
+    api.get<{ courses: InstructorCourse[] }>("/courses"),
 
   createCourse: (data: CreateCourseRequest) =>
-    apiClient.post<InstructorCourse>("/courses", data),
+    api.post<InstructorCourse>("/courses", data),
 
   getCourse: (id: string) =>
-    apiClient.get<InstructorCourse>(`/courses/${id}`),
+    api.get<InstructorCourse>(`/courses/${id}`),
 
   updateCourse: (id: string, data: UpdateCourseRequest) =>
-    apiClient.put<InstructorCourse>(`/courses/${id}`, data),
+    api.put<InstructorCourse>(`/courses/${id}`, data),
 
   publishCourse: (id: string) =>
-    apiClient.post(`/courses/${id}/publish`),
+    api.post(`/courses/${id}/publish`),
 
   getModules: (courseId: string) =>
-    apiClient.get<{ modules: InstructorModule[] }>(`/courses/${courseId}/modules`),
+    api.get<{ modules: InstructorModule[] }>(`/courses/${courseId}/modules`),
 
   createModule: (courseId: string, data: CreateModuleRequest) =>
-    apiClient.post<InstructorModule>(`/courses/${courseId}/modules`, data),
+    api.post<InstructorModule>(`/courses/${courseId}/modules`, data),
 
   updateModule: (courseId: string, moduleId: string, data: UpdateModuleRequest) =>
-    apiClient.put<InstructorModule>(`/courses/${courseId}/modules/${moduleId}`, data),
+    api.put<InstructorModule>(`/courses/${courseId}/modules/${moduleId}`, data),
 
   deleteModule: (courseId: string, moduleId: string) =>
-    apiClient.delete(`/courses/${courseId}/modules/${moduleId}`),
+    api.delete(`/courses/${courseId}/modules/${moduleId}`),
 
   getLessons: (moduleId: string) =>
-    apiClient.get<{ lessons: InstructorLesson[] }>(`/modules/${moduleId}/lessons`),
+    api.get<{ lessons: InstructorLesson[] }>(`/modules/${moduleId}/lessons`),
 
   createLesson: (moduleId: string, data: CreateLessonRequest) =>
-    apiClient.post<InstructorLesson>(`/modules/${moduleId}/lessons`, data),
+    api.post<InstructorLesson>(`/modules/${moduleId}/lessons`, data),
 
   updateLesson: (moduleId: string, lessonId: string, data: UpdateLessonRequest) =>
-    apiClient.put<InstructorLesson>(`/modules/${moduleId}/lessons/${lessonId}`, data),
+    api.put<InstructorLesson>(`/modules/${moduleId}/lessons/${lessonId}`, data),
 
   deleteLesson: (moduleId: string, lessonId: string) =>
-    apiClient.delete(`/modules/${moduleId}/lessons/${lessonId}`),
+    api.delete(`/modules/${moduleId}/lessons/${lessonId}`),
 
   getLessonContents: (lessonId: string) =>
-    apiClient.get<{ contents: LessonContentVersion[] }>(`/lessons/${lessonId}/contents`),
+    api.get<{ contents: LessonContentVersion[] }>(`/lessons/${lessonId}/contents`),
 
   createContent: (lessonId: string, data: CreateContentRequest) =>
-    apiClient.post<LessonContentVersion>(`/lessons/${lessonId}/contents`, data),
+    api.post<LessonContentVersion>(`/lessons/${lessonId}/contents`, data),
 
   activateContent: (contentId: string) =>
-    apiClient.post(`/lessons/contents/${contentId}/activate`),
+    api.post(`/lessons/contents/${contentId}/activate`),
 
   getQuizzesByCourse: (courseId: string) =>
-    apiClient.get<{ quizzes: InstructorQuiz[] }>(`/quizzes/course/${courseId}`),
+    api.get<{ quizzes: InstructorQuiz[] }>(`/quizzes/course/${courseId}`),
 
   createQuiz: (data: CreateQuizRequest) =>
-    apiClient.post<InstructorQuiz>("/quizzes", data),
+    api.post<InstructorQuiz>("/quizzes", data),
 
   getQuiz: (id: string) =>
-    apiClient.get<InstructorQuiz & { questions: QuizQuestion[] }>(`/quizzes/${id}`),
+    api.get<InstructorQuiz & { questions: QuizQuestion[] }>(`/quizzes/${id}`),
 
   updateQuiz: (id: string, data: UpdateQuizRequest) =>
-    apiClient.put<InstructorQuiz>(`/quizzes/${id}`, data),
+    api.put<InstructorQuiz>(`/quizzes/${id}`, data),
 
   publishQuiz: (id: string) =>
-    apiClient.post(`/quizzes/${id}/publish`),
+    api.post(`/quizzes/${id}/publish`),
 
   addQuestion: (quizId: string, data: CreateQuestionRequest) =>
-    apiClient.post<QuizQuestion>(`/quizzes/${quizId}/questions`, data),
+    api.post<QuizQuestion>(`/quizzes/${quizId}/questions`, data),
 
   updateQuestion: (quizId: string, questionId: string, data: UpdateQuestionRequest) =>
-    apiClient.put<QuizQuestion>(`/quizzes/${quizId}/questions/${questionId}`, data),
+    api.put<QuizQuestion>(`/quizzes/${quizId}/questions/${questionId}`, data),
 
   deleteQuestion: (quizId: string, questionId: string) =>
-    apiClient.delete(`/quizzes/${quizId}/questions/${questionId}`),
+    api.delete(`/quizzes/${quizId}/questions/${questionId}`),
 
   getQuizLeaderboard: (quizId: string) =>
-    apiClient.get<{ leaderboard: Array<{ rank: number; userId: string; fullName: string; score: number; completedAt: string }> }>(`/quizzes/${quizId}/leaderboard`),
+    api.get<{ leaderboard: Array<{ rank: number; userId: string; fullName: string; score: number; completedAt: string }> }>(`/quizzes/${quizId}/leaderboard`),
 
   getAssignmentsByLesson: (lessonId: string) =>
-    apiClient.get<{ assignments: InstructorAssignment[] }>(`/lessons/${lessonId}/assignments`),
+    api.get<{ assignments: InstructorAssignment[] }>(`/lessons/${lessonId}/assignments`),
 
   createAssignment: (data: CreateAssignmentRequest) =>
-    apiClient.post<InstructorAssignment>("/assignments", data),
+    api.post<InstructorAssignment>("/assignments", data),
 
   getAssignment: (id: string) =>
-    apiClient.get<InstructorAssignment>(`/assignments/${id}`),
+    api.get<InstructorAssignment>(`/assignments/${id}`),
 
   getSubmissions: (assignmentId: string) =>
-    apiClient.get<{ submissions: AssignmentSubmission[] }>(`/assignments/${assignmentId}/submissions`),
+    api.get<{ submissions: AssignmentSubmission[] }>(`/assignments/${assignmentId}/submissions`),
 
   gradeSubmission: (submissionId: string, data: GradeSubmissionRequest) =>
-    apiClient.post<AssignmentSubmission>(`/assignments/submissions/${submissionId}/grade`, data),
+    api.post<AssignmentSubmission>(`/assignments/submissions/${submissionId}/grade`, data),
 
   getQuizAnalytics: (courseId?: string) =>
-    apiClient.get<{ quizzes: QuizAnalytics[] }>(`/analytics/quizzes${courseId ? `?courseId=${courseId}` : ""}`),
+    api.get<{ quizzes: QuizAnalytics[] }>(`/analytics/quizzes${courseId ? `?courseId=${courseId}` : ""}`),
 
   getCourseCompletion: () =>
-    apiClient.get<{ courses: CourseCompletionAnalytics[] }>("/analytics/courses/completion"),
+    api.get<{ courses: CourseCompletionAnalytics[] }>("/analytics/courses/completion"),
 
   getMySessions: () =>
-    apiClient.get<{ sessions: InstructorLiveSession[] }>("/live-sessions/my-sessions"),
+    api.get<{ sessions: InstructorLiveSession[] }>("/live-sessions/my-sessions"),
 
   createSession: (data: CreateLiveSessionRequest) =>
-    apiClient.post<InstructorLiveSession>("/live-sessions", data),
+    api.post<InstructorLiveSession>("/live-sessions", data),
 
   startSession: (id: string) =>
-    apiClient.post<{ agoraToken: string }>(`/live-sessions/${id}/start`),
+    api.post<{ agoraToken: string }>(`/live-sessions/${id}/start`),
 
   endSession: (id: string) =>
-    apiClient.post(`/live-sessions/${id}/end`),
+    api.post(`/live-sessions/${id}/end`),
 
   cancelSession: (id: string) =>
-    apiClient.post(`/live-sessions/${id}/cancel`),
+    api.post(`/live-sessions/${id}/cancel`),
 
   getSessionAttendance: (id: string) =>
-    apiClient.get<{ attendance: Array<{ userId: string; fullName: string; joinedAt: string; leftAt?: string; durationMinutes: number }> }>(`/live-sessions/${id}/attendance`),
+    api.get<{ attendance: Array<{ userId: string; fullName: string; joinedAt: string; leftAt?: string; durationMinutes: number }> }>(`/live-sessions/${id}/attendance`),
 
   getSession: (id: string) =>
-    apiClient.get<InstructorLiveSession>(`/live-sessions/${id}`),
+    api.get<InstructorLiveSession>(`/live-sessions/${id}`),
 
   setRecording: (id: string, data: { recordingUrl: string; resourceId?: string; sid?: string }) =>
-    apiClient.post(`/live-sessions/${id}/recording`, data),
+    api.post(`/live-sessions/${id}/recording`, data),
 
   getRecording: (id: string) =>
-    apiClient.get<{ recordingUrl?: string }>(`/live-sessions/${id}/recording`),
+    api.get<{ recordingUrl?: string }>(`/live-sessions/${id}/recording`),
 
   generateNotes: (data: GenerateNotesRequest) =>
-    apiClient.post<AIGenerationResponse>("/ai-tools/generate/notes", data),
+    api.post<AIGenerationResponse>("/ai-tools/generate/notes", data),
 
   generateQuiz: (data: GenerateQuizRequest) =>
-    apiClient.post<AIQuizGenerationResponse>("/ai-tools/generate/quiz", data),
+    api.post<AIQuizGenerationResponse>("/ai-tools/generate/quiz", data),
 
   getAIUsage: () =>
-    apiClient.get<AIUsageResponse>("/ai-tools/usage"),
+    api.get<AIUsageResponse>("/ai-tools/usage"),
 };

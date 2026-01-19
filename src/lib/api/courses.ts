@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface Course {
   id: string;
@@ -57,23 +57,23 @@ export interface LessonDetail {
 
 export const coursesApi = {
   getCourses: (params?: { page?: number; limit?: number; status?: string; search?: string }) =>
-    apiClient.get<CoursesResponse>("/courses", { params }),
+    api.get<CoursesResponse>("/courses", params),
 
   getCourse: (id: string) =>
-    apiClient.get<Course>(`/courses/${id}`),
+    api.get<Course>(`/courses/${id}`),
 
   getCourseHierarchy: (id: string) =>
-    apiClient.get<CourseHierarchy>(`/courses/${id}/hierarchy`),
+    api.get<CourseHierarchy>(`/courses/${id}/hierarchy`),
 
   getModules: (courseId: string) =>
-    apiClient.get<{ modules: Module[] }>(`/courses/${courseId}/modules`),
+    api.get<{ modules: Module[] }>(`/courses/${courseId}/modules`),
 
   getLessons: (moduleId: string) =>
-    apiClient.get<{ lessons: Lesson[] }>(`/modules/${moduleId}/lessons`),
+    api.get<{ lessons: Lesson[] }>(`/modules/${moduleId}/lessons`),
 
   getLesson: (lessonId: string) =>
-    apiClient.get<LessonDetail>(`/lessons/${lessonId}`),
+    api.get<LessonDetail>(`/lessons/${lessonId}`),
 
   getLessonContents: (lessonId: string) =>
-    apiClient.get<{ contents: LessonContent[] }>(`/lessons/${lessonId}/contents`),
+    api.get<{ contents: LessonContent[] }>(`/lessons/${lessonId}/contents`),
 };

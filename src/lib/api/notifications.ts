@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface Notification {
   id: string;
@@ -25,14 +25,14 @@ export interface UnreadCountResponse {
 
 export const notificationsApi = {
   getNotifications: (params?: { page?: number; limit?: number; unreadOnly?: boolean }) =>
-    apiClient.get<NotificationsResponse>("/notifications", { params }),
+    api.get<NotificationsResponse>("/notifications", params),
 
   getUnreadCount: () =>
-    apiClient.get<UnreadCountResponse>("/notifications/unread-count"),
+    api.get<UnreadCountResponse>("/notifications/unread-count"),
 
   markAsRead: (id: string) =>
-    apiClient.post(`/notifications/${id}/read`),
+    api.post(`/notifications/${id}/read`),
 
   markMultipleAsRead: (notificationIds: string[]) =>
-    apiClient.post("/notifications/mark-read", { notificationIds }),
+    api.post("/notifications/mark-read", { notificationIds }),
 };

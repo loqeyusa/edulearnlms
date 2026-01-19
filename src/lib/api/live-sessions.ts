@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { api } from "./client";
 
 export interface LiveSession {
   id: string;
@@ -49,23 +49,23 @@ export interface SessionRecording {
 
 export const liveSessionsApi = {
   getUpcoming: () =>
-    apiClient.get<UpcomingSessionsResponse>("/live-sessions/upcoming"),
+    api.get<UpcomingSessionsResponse>("/live-sessions/upcoming"),
 
   getByCourse: (courseId: string) =>
-    apiClient.get<{ sessions: LiveSession[] }>(`/live-sessions/course/${courseId}`),
+    api.get<{ sessions: LiveSession[] }>(`/live-sessions/course/${courseId}`),
 
   getSession: (id: string) =>
-    apiClient.get<LiveSession>(`/live-sessions/${id}`),
+    api.get<LiveSession>(`/live-sessions/${id}`),
 
   join: (id: string) =>
-    apiClient.post<JoinSessionResponse>(`/live-sessions/${id}/join`),
+    api.post<JoinSessionResponse>(`/live-sessions/${id}/join`),
 
   leave: (id: string) =>
-    apiClient.post(`/live-sessions/${id}/leave`),
+    api.post(`/live-sessions/${id}/leave`),
 
   getAttendance: (id: string) =>
-    apiClient.get<{ attendance: AttendanceRecord[] }>(`/live-sessions/${id}/attendance`),
+    api.get<{ attendance: AttendanceRecord[] }>(`/live-sessions/${id}/attendance`),
 
   getRecording: (id: string) =>
-    apiClient.get<SessionRecording>(`/live-sessions/${id}/recording`),
+    api.get<SessionRecording>(`/live-sessions/${id}/recording`),
 };
