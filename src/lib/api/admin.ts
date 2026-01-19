@@ -4,9 +4,10 @@ export interface AdminUser {
   id: string;
   email: string;
   fullName: string;
+  full_name?: string;
   role: "ADMIN" | "INSTRUCTOR" | "STUDENT";
-  status: "ACTIVE" | "SUSPENDED";
-  enrollmentStatus?: "PENDING" | "ENROLLED" | "REJECTED";
+  status: "PENDING_OTP" | "PENDING_PROFILE" | "PENDING_ENROLLMENT" | "ACTIVE" | "SUSPENDED";
+  profile_completed?: boolean;
   lastLoginAt?: string;
   createdAt: string;
 }
