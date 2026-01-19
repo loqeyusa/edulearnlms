@@ -62,9 +62,18 @@ export default function InstructorCoursesPage() {
     setCreating(true);
     try {
       const res = await instructorApi.createCourse({ title: newCourseTitle });
+      console.log("Create course response:", res.data);
+      const courseData = res.data as { id?: string; course?: { id: string } };
+      const courseId = courseData.id || courseData.course?.id;
+      if (!courseId) {
+        throw new Error("No course ID in response");
+      }
       toast.success("Course created!");
-      router.push(`/instructor/courses/${res.data.id}`);
+      setShowCreateModal(false);
+      setNewCourseTitle("");
+      router.push(`/instructor/courses/${courseId}`);
     } catch (error) {
+      console.error("Failed to create course:", error);
       toast.error("Failed to create course");
     } finally {
       setCreating(false);
