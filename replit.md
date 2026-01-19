@@ -90,6 +90,28 @@ The application features a structured routing system with role-based layouts and
 - Notification sent to instructor on decision
 
 ### Access Control
-- RequireRole component checks enrollmentStatus for instructors
-- PENDING instructors see "Enrollment Pending" page instead of dashboard
-- Only ENROLLED instructors can access instructor routes
+- RequireRole component checks user status and enrollmentStatus
+- PENDING_PROFILE status redirects to profile completion
+- PENDING_ENROLLMENT status or instructors with PENDING enrollmentStatus see "Enrollment Pending" page
+- SUSPENDED users are logged out and redirected to login
+- Only ACTIVE users with proper role can access protected routes
+
+## Authentication Status Flags
+All auth endpoints (login, verify-otp, complete-profile) return consistent flags:
+- **requiresProfile**: True if user needs to complete their profile
+- **pendingApproval**: True if instructor is awaiting admin approval
+- **canAccessDashboard**: True if user has full access to protected routes
+
+## User Status Types
+- **ACTIVE**: Full access to dashboard and features
+- **PENDING_PROFILE**: Email verified, profile not completed
+- **PENDING_ENROLLMENT**: Profile completed, awaiting admin approval (instructors only)
+- **SUSPENDED**: Account suspended by admin
+
+## Recent Changes
+- **Jan 19, 2026**: Implemented complete authentication flow with status flags
+  - OTP verification now sets tokens and redirects based on status flags
+  - Login checks profile completion and instructor approval status
+  - Added pending approval page for instructors (/pending-approval)
+  - RequireRole guard handles all status states with proper redirects
+  - Removed userId from URL params (using auth context instead)
