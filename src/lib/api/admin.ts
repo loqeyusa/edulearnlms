@@ -9,7 +9,17 @@ export interface AdminUser {
   status: "PENDING_OTP" | "PENDING_PROFILE" | "PENDING_ENROLLMENT" | "ACTIVE" | "SUSPENDED";
   profile_completed?: boolean;
   lastLoginAt?: string;
+  last_login_at?: string;
   createdAt: string;
+  created_at?: string;
+  bio?: string;
+  expertise?: string;
+  qualifications?: string;
+  linkedin_url?: string;
+  education_level?: string;
+  interests?: string[];
+  goals?: string;
+  avatar_url?: string;
 }
 
 export interface PendingInstructor {
