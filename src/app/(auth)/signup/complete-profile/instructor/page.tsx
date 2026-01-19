@@ -47,7 +47,6 @@ function InstructorProfileContent() {
   const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     bio: "",
-    experience: "",
     qualifications: "",
     linkedinUrl: "",
     expertise: [] as string[],
@@ -94,10 +93,9 @@ function InstructorProfileContent() {
     try {
       const response = await authApi.completeInstructorProfile({
         bio: formData.bio,
-        experience: formData.experience || undefined,
         qualifications: formData.qualifications || undefined,
         linkedinUrl: formData.linkedinUrl || undefined,
-        expertise: formData.expertise,
+        expertise: formData.expertise.join(", "),
       });
 
       const { accessToken, refreshToken, user: updatedUser, pendingApproval, canAccessDashboard } = response.data;
@@ -191,19 +189,6 @@ function InstructorProfileContent() {
             {formData.expertise.length === 0 && (
               <p className="text-xs text-muted-foreground">Select at least one</p>
             )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="experience">Teaching Experience (optional)</Label>
-            <Textarea
-              id="experience"
-              placeholder="Describe your teaching or industry experience..."
-              value={formData.experience}
-              onChange={(e) => setFormData((prev) => ({ ...prev, experience: e.target.value }))}
-              disabled={isLoading}
-              className="min-h-[80px]"
-              maxLength={1000}
-            />
           </div>
 
           <div className="space-y-2">

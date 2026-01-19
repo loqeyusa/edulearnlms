@@ -35,8 +35,7 @@ export interface StudentProfileData {
 
 export interface InstructorProfileData {
   bio: string;
-  expertise: string[];
-  experience?: string;
+  expertise: string;
   qualifications?: string;
   linkedinUrl?: string;
 }
