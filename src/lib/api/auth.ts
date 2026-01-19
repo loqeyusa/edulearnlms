@@ -44,10 +44,10 @@ export const authApi = {
   signup: (data: SignupData) =>
     api.post<OtpResponse>(API_ENDPOINTS.AUTH.SIGNUP, data),
 
-  verifyOtp: (data: { userId: string; otp: string }) =>
+  verifyOtp: (data: { email: string; code: string }) =>
     api.post<VerifyOtpResponse>(API_ENDPOINTS.AUTH.VERIFY_OTP, data),
 
-  resendOtp: (data: { userId: string }) =>
+  resendOtp: (data: { email: string }) =>
     api.post<OtpResponse>(API_ENDPOINTS.AUTH.RESEND_OTP, data),
 
   completeStudentProfile: (data: StudentProfileData) =>

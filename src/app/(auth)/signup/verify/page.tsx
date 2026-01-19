@@ -23,7 +23,6 @@ import type { ApiError } from "@/lib/api";
 function VerifyOtpContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const userId = searchParams.get("userId");
   const email = searchParams.get("email");
   const role = searchParams.get("role") as "STUDENT" | "INSTRUCTOR" | null;
 
@@ -35,10 +34,10 @@ function VerifyOtpContent() {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
-    if (!userId || !email || !role) {
+    if (!email || !role) {
       router.replace("/signup");
     }
-  }, [userId, email, role, router]);
+  }, [email, role, router]);
 
   useEffect(() => {
     if (resendCooldown > 0) {
@@ -79,10 +78,10 @@ function VerifyOtpContent() {
   };
 
   const handleVerify = async () => {
-    if (!userId) return;
+    if (!email) return;
 
-    const otpCode = otp.join("");
-    if (otpCode.length !== 6) {
+    const code = otp.join("");
+    if (code.length !== 6) {
       setError("Please enter the complete 6-digit code");
       return;
     }
@@ -91,14 +90,14 @@ function VerifyOtpContent() {
     setError(null);
 
     try {
-      const response = await authApi.verifyOtp({ userId, otp: otpCode });
+      const response = await authApi.verifyOtp({ email, code });
 
       toast.success("Email verified successfully!");
 
       if (response.data.role === "STUDENT") {
-        router.push(`/signup/complete-profile/student?userId=${userId}`);
+        router.push(`/signup/complete-profile/student?userId=${response.data.userId}`);
       } else {
-        router.push(`/signup/complete-profile/instructor?userId=${userId}`);
+        router.push(`/signup/complete-profile/instructor?userId=${response.data.userId}`);
       }
     } catch (err) {
       const axiosError = err as AxiosError<ApiError>;
@@ -112,13 +111,13 @@ function VerifyOtpContent() {
   };
 
   const handleResend = async () => {
-    if (!userId || resendCooldown > 0) return;
+    if (!email || resendCooldown > 0) return;
 
     setIsResending(true);
     setError(null);
 
     try {
-      await authApi.resendOtp({ userId });
+      await authApi.resendOtp({ email });
       toast.success("New verification code sent!");
       setResendCooldown(60);
       setOtp(["", "", "", "", "", ""]);
@@ -134,7 +133,7 @@ function VerifyOtpContent() {
     }
   };
 
-  if (!userId || !email || !role) {
+  if (!email || !role) {
     return (
       <div className="flex min-h-[200px] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

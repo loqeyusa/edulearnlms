@@ -106,7 +106,6 @@ export default function SignupPage() {
       toast.success("Verification code sent to your email!");
 
       const params = new URLSearchParams({
-        userId: response.data.userId,
         email: formData.email,
         role: formData.role,
       });
