@@ -1,0 +1,77 @@
+forwarding local port 3000 to external port 80 (mapped as 1104)
+2026-01-19 10:09:49.85
+58363c46
+User
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-01-19 10:09:49.85
+58363c46
+User
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-01-19 10:09:49.85
+58363c46
+User
+(node:25) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-01-19 10:09:49.85
+58363c46
+User
+(Use `node --trace-warnings ...` to show where the warning was created)
+2026-01-19 10:09:49.85
+58363c46
+User
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-01-19 10:09:49.85
+58363c46
+User
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-01-19 10:09:49.85
+58363c46
+User
+To prepare for this change:
+2026-01-19 10:09:50.08
+58363c46
+User
+query: SELECT version()
+2026-01-19 10:09:50.12
+58363c46
+User
+query: SELECT * FROM current_schema()
+2026-01-19 10:09:50.26
+58363c46
+User
+query: CREATE EXTENSION IF NOT EXISTS "uuid-ossp"
+2026-01-19 10:09:50.36
+58363c46
+User
+at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+2026-01-19 10:09:50.36
+58363c46
+User
+[ioredis] Unhandled error event: Error: connect ECONNREFUSED 127.0.0.1:6379
+2026-01-19 10:09:50.46
+58363c46
+User
+[ioredis] Unhandled error event: Error: connect ECONNREFUSED 127.0.0.1:6379
+2026-01-19 10:09:50.46
+58363c46
+User
+at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+2026-01-19 10:09:50.66
+58363c46
+User
+[ioredis] Unhandled error event: Error: connect ECONNREFUSED 127.0.0.1:6379
+2026-01-19 10:09:50.66
+58363c46
+User
+at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+2026-01-19 10:09:50.97
+58363c46
+User
+at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+2026-01-19 10:09:50.97
+58363c46
+User
+[ioredis] Unhandled error event: Error: connect ECONNREFUSED 127.0.0.1:6379
+2026-01-19 10:09:50.97
+58363c46
+User
+Redis not available, using database fallback for leaderboards

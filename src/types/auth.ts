@@ -1,6 +1,6 @@
 export type UserRole = "STUDENT" | "INSTRUCTOR" | "ADMIN";
 
-export type UserStatus = "ACTIVE" | "SUSPENDED" | "PENDING";
+export type UserStatus = "ACTIVE" | "SUSPENDED" | "PENDING_PROFILE" | "PENDING_ENROLLMENT";
 export type EnrollmentStatus = "PENDING" | "ENROLLED" | "REJECTED";
 
 export interface User {
@@ -33,7 +33,13 @@ export interface SignupData {
   role: "STUDENT" | "INSTRUCTOR";
 }
 
-export interface AuthResponse {
+export interface AuthStatusFlags {
+  requiresProfile: boolean;
+  pendingApproval: boolean;
+  canAccessDashboard: boolean;
+}
+
+export interface AuthResponse extends AuthStatusFlags {
   accessToken: string;
   refreshToken: string;
   user: User;

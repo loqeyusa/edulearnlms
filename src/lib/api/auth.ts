@@ -5,6 +5,7 @@ import type {
   SignupData,
   AuthResponse,
   RefreshResponse,
+  AuthStatusFlags,
 } from "@/types/auth";
 
 export interface OtpResponse {
@@ -13,15 +14,19 @@ export interface OtpResponse {
   expiresIn: number;
 }
 
-export interface VerifyOtpResponse {
+export interface VerifyOtpResponse extends AuthStatusFlags {
   message: string;
-  userId: string;
-  role: "STUDENT" | "INSTRUCTOR";
-  profileCompleted: boolean;
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: string;
+    email: string;
+    fullName: string;
+    role: "STUDENT" | "INSTRUCTOR";
+  };
 }
 
 export interface StudentProfileData {
-  userId: string;
   bio?: string;
   interests?: string[];
   educationLevel?: string;
@@ -29,12 +34,24 @@ export interface StudentProfileData {
 }
 
 export interface InstructorProfileData {
-  userId: string;
-  bio?: string;
-  expertise?: string[];
+  bio: string;
+  expertise: string[];
   experience?: string;
   qualifications?: string;
   linkedinUrl?: string;
+}
+
+export interface ProfileCompleteResponse extends AuthStatusFlags {
+  message: string;
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: string;
+    email: string;
+    fullName: string;
+    role: "STUDENT" | "INSTRUCTOR";
+    status: string;
+  };
 }
 
 export const authApi = {
@@ -51,13 +68,10 @@ export const authApi = {
     api.post<OtpResponse>(API_ENDPOINTS.AUTH.RESEND_OTP, data),
 
   completeStudentProfile: (data: StudentProfileData) =>
-    api.post<AuthResponse>(API_ENDPOINTS.AUTH.COMPLETE_PROFILE_STUDENT, data),
+    api.post<ProfileCompleteResponse>(API_ENDPOINTS.AUTH.COMPLETE_PROFILE_STUDENT, data),
 
   completeInstructorProfile: (data: InstructorProfileData) =>
-    api.post<{ message: string; enrollmentStatus: "PENDING" }>(
-      API_ENDPOINTS.AUTH.COMPLETE_PROFILE_INSTRUCTOR,
-      data
-    ),
+    api.post<ProfileCompleteResponse>(API_ENDPOINTS.AUTH.COMPLETE_PROFILE_INSTRUCTOR, data),
 
   refresh: (refreshToken: string) =>
     api.post<RefreshResponse>(API_ENDPOINTS.AUTH.REFRESH, { refreshToken }),

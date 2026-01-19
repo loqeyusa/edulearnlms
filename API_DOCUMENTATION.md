@@ -93,12 +93,38 @@ Authorization: Bearer <access_token>
 
 ## Authentication
 
-### Sign Up
+### Authentication Flow Overview
 
-Create a new user account.
+The LMS uses a multi-step authentication flow with email verification and profile completion:
 
 ```
-POST /auth/signup
+1. Sign Up → Sends OTP email (user status: PENDING_VERIFICATION)
+2. Verify OTP → User verified (user status: PENDING_PROFILE)
+3. Login → Returns tokens + status flags
+4. Complete Profile:
+   - Students → Immediate ACTIVE status
+   - Instructors → PENDING_ENROLLMENT (awaits admin approval)
+5. Admin Approval (instructors only) → ACTIVE status
+```
+
+### User Status Flow
+
+| Status | Description | Can Access Dashboard |
+|--------|-------------|---------------------|
+| PENDING_VERIFICATION | Email not verified | No |
+| PENDING_PROFILE | Email verified, profile incomplete | No |
+| PENDING_ENROLLMENT | Instructor awaiting admin approval | No |
+| ACTIVE | Full access | Yes |
+| SUSPENDED | Account suspended by admin | No |
+
+---
+
+### Sign Up
+
+Create a new user account. Sends OTP verification email.
+
+```
+POST /api/v1/auth/signup
 ```
 
 **Request Body:**
@@ -121,8 +147,79 @@ POST /auth/signup
 **Response (201):**
 ```json
 {
-  "message": "User created successfully",
+  "message": "Verification code sent to your email",
   "userId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+---
+
+### Verify OTP
+
+Verify email with 6-digit OTP code (10-minute expiry, max 5 attempts).
+
+```
+POST /api/v1/auth/verify-otp
+```
+
+**Request Body:**
+```json
+{
+  "email": "user@example.com",
+  "otp": "123456"
+}
+```
+
+**Response (200):**
+```json
+{
+  "message": "Email verified successfully",
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "user@example.com",
+    "fullName": "John Doe",
+    "role": "STUDENT",
+    "status": "PENDING_PROFILE",
+    "profileCompleted": false
+  },
+  "requiresProfile": true,
+  "pendingApproval": false,
+  "canAccessDashboard": false
+}
+```
+
+**Error (400) - Invalid/Expired OTP:**
+```json
+{
+  "statusCode": 400,
+  "message": "Invalid or expired OTP",
+  "error": "BadRequest"
+}
+```
+
+---
+
+### Resend OTP
+
+Request a new OTP code.
+
+```
+POST /api/v1/auth/resend-otp
+```
+
+**Request Body:**
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Response (200):**
+```json
+{
+  "message": "Verification code sent to your email"
 }
 ```
 
@@ -130,10 +227,10 @@ POST /auth/signup
 
 ### Login
 
-Authenticate and receive access tokens.
+Authenticate and receive access tokens with status flags.
 
 ```
-POST /auth/login
+POST /api/v1/auth/login
 ```
 
 **Request Body:**
@@ -153,10 +250,23 @@ POST /auth/login
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "email": "user@example.com",
     "fullName": "John Doe",
-    "role": "STUDENT"
-  }
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "profileCompleted": true
+  },
+  "requiresProfile": false,
+  "pendingApproval": false,
+  "canAccessDashboard": true
 }
 ```
+
+**Status Flags Explained:**
+
+| Flag | Description |
+|------|-------------|
+| requiresProfile | `true` if user needs to complete their profile |
+| pendingApproval | `true` if instructor is awaiting admin approval |
+| canAccessDashboard | `true` if user has full access to protected routes |
 
 **Error (401):**
 ```json
@@ -164,6 +274,141 @@ POST /auth/login
   "statusCode": 401,
   "message": "Invalid credentials",
   "error": "Unauthorized"
+}
+```
+
+**Error (403) - Email not verified:**
+```json
+{
+  "statusCode": 403,
+  "message": "Please verify your email before logging in",
+  "error": "Forbidden"
+}
+```
+
+---
+
+### Complete Student Profile
+
+Complete profile for students. Transitions status from PENDING_PROFILE to ACTIVE.
+
+```
+POST /api/v1/auth/complete-profile/student
+```
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Request Body:**
+```json
+{
+  "bio": "Computer science student interested in web development",
+  "phoneNumber": "+1234567890",
+  "location": "San Francisco, CA"
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| bio | string | Yes | Short biography (max 500 characters) |
+| phoneNumber | string | Yes | Valid phone number |
+| location | string | Yes | Location/city |
+
+**Response (200):**
+```json
+{
+  "message": "Profile completed successfully",
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "user@example.com",
+    "fullName": "John Doe",
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "profileCompleted": true
+  },
+  "requiresProfile": false,
+  "pendingApproval": false,
+  "canAccessDashboard": true
+}
+```
+
+---
+
+### Complete Instructor Profile
+
+Complete profile for instructors. Transitions status from PENDING_PROFILE to PENDING_ENROLLMENT (requires admin approval).
+
+```
+POST /api/v1/auth/complete-profile/instructor
+```
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Request Body:**
+```json
+{
+  "bio": "10 years of software engineering experience",
+  "phoneNumber": "+1234567890",
+  "location": "New York, NY",
+  "expertise": "Full-stack Web Development, Cloud Architecture",
+  "qualifications": "PhD in Computer Science, AWS Certified Solutions Architect"
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| bio | string | Yes | Short biography (max 500 characters) |
+| phoneNumber | string | Yes | Valid phone number |
+| location | string | Yes | Location/city |
+| expertise | string | Yes | Area(s) of expertise |
+| qualifications | string | Yes | Professional qualifications/certifications |
+
+**Response (200):**
+```json
+{
+  "message": "Profile submitted for review. An administrator will review your application.",
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "instructor@example.com",
+    "fullName": "Jane Smith",
+    "role": "INSTRUCTOR",
+    "status": "PENDING_ENROLLMENT",
+    "profileCompleted": true
+  },
+  "requiresProfile": false,
+  "pendingApproval": true,
+  "canAccessDashboard": false
+}
+```
+
+---
+
+### Get Current User
+
+Get the current authenticated user's profile and status.
+
+```
+GET /api/v1/auth/me
+```
+
+**Headers:** `Authorization: Bearer <access_token>`
+
+**Response (200):**
+```json
+{
+  "user": {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "email": "user@example.com",
+    "fullName": "John Doe",
+    "role": "STUDENT",
+    "status": "ACTIVE",
+    "profileCompleted": true,
+    "bio": "Computer science student",
+    "phoneNumber": "+1234567890",
+    "location": "San Francisco, CA"
+  },
+  "requiresProfile": false,
+  "pendingApproval": false,
+  "canAccessDashboard": true
 }
 ```
 
@@ -208,6 +453,46 @@ POST /auth/logout
 ```json
 {
   "message": "Logged out successfully"
+}
+```
+
+---
+
+### Protected Routes
+
+All dashboard routes (courses, modules, lessons, quizzes, assignments, analytics, etc.) require:
+1. Valid JWT token
+2. Appropriate role permissions
+3. **ACTIVE user status** (profile completed and approved)
+
+**403 Errors for Non-Active Users:**
+
+If a user tries to access protected routes without ACTIVE status, they receive a 403 Forbidden error:
+
+**Profile Incomplete (PENDING_PROFILE):**
+```json
+{
+  "statusCode": 403,
+  "message": "Please complete your profile before accessing this resource",
+  "error": "ForbiddenException"
+}
+```
+
+**Pending Admin Approval (PENDING_ENROLLMENT):**
+```json
+{
+  "statusCode": 403,
+  "message": "Your account is pending admin approval. Please wait for an administrator to review your application.",
+  "error": "ForbiddenException"
+}
+```
+
+**Account Suspended (SUSPENDED):**
+```json
+{
+  "statusCode": 403,
+  "message": "Your account has been suspended. Please contact support for assistance.",
+  "error": "ForbiddenException"
 }
 ```
 
@@ -1779,7 +2064,7 @@ GET /admin/users
 | page | number | Page number (default: 1) |
 | limit | number | Items per page (default: 20) |
 | role | string | Filter by ADMIN, INSTRUCTOR, STUDENT |
-| status | string | Filter by ACTIVE, SUSPENDED |
+| status | string | Filter by PENDING_PROFILE, PENDING_ENROLLMENT, ACTIVE, SUSPENDED |
 | search | string | Search by email or name |
 
 **Response (200):**
@@ -1807,7 +2092,12 @@ GET /admin/users
 
 ---
 
-### Suspend/Activate User
+### Update User Status
+
+Change a user's status. This endpoint is used for:
+- **Approving instructors**: Change status from `PENDING_ENROLLMENT` to `ACTIVE`
+- **Suspending users**: Change status from `ACTIVE` to `SUSPENDED`
+- **Reactivating users**: Change status from `SUSPENDED` to `ACTIVE`
 
 ```
 PUT /admin/users/:id/status
@@ -1816,24 +2106,42 @@ PUT /admin/users/:id/status
 **Request Body:**
 ```json
 {
-  "status": "SUSPENDED",
-  "reason": "Violation of terms of service"
+  "status": "ACTIVE",
+  "reason": "Instructor application approved"
 }
 ```
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| status | string | Yes | ACTIVE or SUSPENDED |
+| status | string | Yes | ACTIVE, SUSPENDED, or PENDING_ENROLLMENT |
 | reason | string | No | Reason for status change |
+
+**Instructor Approval Example:**
+```json
+{
+  "status": "ACTIVE",
+  "reason": "Instructor credentials verified"
+}
+```
+
+**User Suspension Example:**
+```json
+{
+  "status": "SUSPENDED",
+  "reason": "Violation of terms of service"
+}
+```
 
 **Response (200):**
 ```json
 {
-  "message": "User status changed to SUSPENDED",
+  "message": "User status changed to ACTIVE",
   "userId": "550e8400-e29b-41d4-a716-446655440000",
-  "status": "SUSPENDED"
+  "status": "ACTIVE"
 }
 ```
+
+**Note:** When an instructor's status is changed to ACTIVE, they receive a notification and can immediately access the dashboard.
 
 ---
 
