@@ -66,7 +66,8 @@ export default function AdminAuditLogsPage() {
     return <Badge variant="outline">{action}</Badge>;
   };
 
-  const getTargetIcon = (targetType: string) => {
+  const getTargetIcon = (targetType: string | null | undefined) => {
+    if (!targetType) return <Shield className="h-4 w-4" />;
     switch (targetType.toUpperCase()) {
       case "USER":
         return <User className="h-4 w-4" />;
@@ -152,7 +153,7 @@ export default function AdminAuditLogsPage() {
                       <div className="flex items-center gap-2">
                         {getActionBadge(log.action)}
                         <span className="text-sm text-muted-foreground">
-                          on {log.targetType}
+                          on {log.targetType || "Unknown"}
                         </span>
                       </div>
                       <p className="text-sm">
@@ -225,7 +226,7 @@ export default function AdminAuditLogsPage() {
                   <p className="text-sm font-medium text-muted-foreground">Target Type</p>
                   <div className="mt-1 flex items-center gap-2">
                     {getTargetIcon(selectedLog.targetType)}
-                    <span>{selectedLog.targetType}</span>
+                    <span>{selectedLog.targetType || "Unknown"}</span>
                   </div>
                 </div>
                 <div>
