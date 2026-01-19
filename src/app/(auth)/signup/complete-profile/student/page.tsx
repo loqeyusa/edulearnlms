@@ -26,7 +26,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { authApi } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
-import { showSuccess, showError } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import type { AxiosError } from "axios";
 import type { ApiError } from "@/lib/api";
 
@@ -98,7 +98,7 @@ function StudentProfileContent() {
         interests: formData.interests.length > 0 ? formData.interests : undefined,
       });
 
-      showSuccess("Profile completed! Welcome to EduLearn!");
+      toast.success("Profile completed! Welcome to EduLearn!");
 
       setAuthState({
         user: response.data.user,
@@ -114,7 +114,7 @@ function StudentProfileContent() {
       const message =
         axiosError.response?.data?.message || "Failed to complete profile. Please try again.";
       setError(message);
-      showError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }

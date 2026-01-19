@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { authApi } from "@/lib/api";
-import { showSuccess, showError } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import type { AxiosError } from "axios";
 import type { ApiError } from "@/lib/api";
 
@@ -93,7 +93,7 @@ function VerifyOtpContent() {
     try {
       const response = await authApi.verifyOtp({ userId, otp: otpCode });
 
-      showSuccess("Email verified successfully!");
+      toast.success("Email verified successfully!");
 
       if (response.data.role === "STUDENT") {
         router.push(`/signup/complete-profile/student?userId=${userId}`);
@@ -105,7 +105,7 @@ function VerifyOtpContent() {
       const message =
         axiosError.response?.data?.message || "Verification failed. Please try again.";
       setError(message);
-      showError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
@@ -119,7 +119,7 @@ function VerifyOtpContent() {
 
     try {
       await authApi.resendOtp({ userId });
-      showSuccess("New verification code sent!");
+      toast.success("New verification code sent!");
       setResendCooldown(60);
       setOtp(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
@@ -128,7 +128,7 @@ function VerifyOtpContent() {
       const message =
         axiosError.response?.data?.message || "Failed to resend code. Please try again.";
       setError(message);
-      showError(message);
+      toast.error(message);
     } finally {
       setIsResending(false);
     }

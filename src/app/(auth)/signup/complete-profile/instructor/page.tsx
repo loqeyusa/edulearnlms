@@ -18,7 +18,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { authApi } from "@/lib/api";
-import { showSuccess, showError } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import type { AxiosError } from "axios";
 import type { ApiError } from "@/lib/api";
 
@@ -96,14 +96,14 @@ function InstructorProfileContent() {
         expertise: formData.expertise,
       });
 
-      showSuccess("Profile submitted for review!");
+      toast.success("Profile submitted for review!");
       setIsCompleted(true);
     } catch (err) {
       const axiosError = err as AxiosError<ApiError>;
       const message =
         axiosError.response?.data?.message || "Failed to complete profile. Please try again.";
       setError(message);
-      showError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
