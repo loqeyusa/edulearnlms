@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { progressApi } from "@/lib/api";
 import type { CourseProgress } from "@/lib/api/progress";
 
@@ -24,8 +25,10 @@ export default function StudentCoursesPage() {
     const fetchCourses = async () => {
       try {
         const res = await progressApi.getMyCoursesProgress();
-        setCourses(res.data.courses || []);
-        setFilteredCourses(res.data.courses || []);
+        // Backend returns { data: { courses: [...] } } wrapped in axios response
+        const courseList = (res as any).data?.data?.courses || (res as any).data?.courses || [];
+        setCourses(courseList);
+        setFilteredCourses(courseList);
       } catch (error) {
         console.error("Failed to fetch courses:", error);
       } finally {
@@ -58,11 +61,19 @@ export default function StudentCoursesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">My Courses</h1>
-        <p className="text-muted-foreground">
-          View and continue your enrolled courses
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold sm:text-3xl">My Courses</h1>
+          <p className="text-muted-foreground">
+            View and continue your enrolled courses
+          </p>
+        </div>
+        <Link href="/student/courses/browse">
+          <Button variant="outline">
+            <Search className="mr-2 h-4 w-4" />
+            Browse Courses
+          </Button>
+        </Link>
       </div>
 
       <div className="relative max-w-md">
@@ -85,6 +96,11 @@ export default function StudentCoursesPage() {
                 ? "You haven't enrolled in any courses yet."
                 : "No courses match your search."}
             </p>
+            {courses.length === 0 && (
+              <Link href="/student/courses/browse" className="mt-4 inline-block">
+                <Button>Browse Available Courses</Button>
+              </Link>
+            )}
           </CardContent>
         </Card>
       ) : (

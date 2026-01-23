@@ -1,0 +1,360 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Loader2,
+  Clock,
+  FileText,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { studentApi, type StudentAssignment, type StudentSubmission } from "@/lib/api/student";
+import { toast } from "@/lib/toast";
+
+export default function StudentAssignmentPage() {
+  const params = useParams();
+  const router = useRouter();
+  const assignmentId = params.id as string;
+
+  const [assignment, setAssignment] = useState<StudentAssignment | null>(null);
+  const [submissions, setSubmissions] = useState<StudentSubmission[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  
+  const [textContent, setTextContent] = useState("");
+  const [fileUrls, setFileUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [assignmentRes, submissionsRes] = await Promise.all([
+          studentApi.getAssignment(assignmentId),
+          studentApi.getMySubmissions(assignmentId),
+        ]);
+
+        setAssignment(assignmentRes.data);
+        setSubmissions(submissionsRes.data || []);
+      } catch (error) {
+        console.error("Failed to fetch assignment:", error);
+        toast.error("Failed to load assignment");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [assignmentId]);
+
+  const handleSubmit = async () => {
+    if (!textContent.trim() && fileUrls.length === 0) {
+      toast.error("Please provide either text content or file attachments");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await studentApi.submitAssignment(assignmentId, {
+        textContent: textContent.trim() || undefined,
+        fileUrls: fileUrls.length > 0 ? fileUrls : undefined,
+      });
+
+      setSubmissions([...submissions, res.data]);
+      setTextContent("");
+      setFileUrls([]);
+      toast.success("Assignment submitted successfully!");
+    } catch (error: any) {
+      console.error("Failed to submit assignment:", error);
+      toast.error(error.response?.data?.message || "Failed to submit assignment");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!assignment) {
+    return (
+      <div className="flex min-h-[400px] flex-col items-center justify-center">
+        <p className="text-muted-foreground">Assignment not found</p>
+        <Button variant="link" onClick={() => router.back()}>
+          Go back
+        </Button>
+      </div>
+    );
+  }
+
+  const latestSubmission = submissions.length > 0 ? submissions[submissions.length - 1] : null;
+  const isGraded = latestSubmission?.grade !== undefined && latestSubmission?.grade !== null;
+  const isPastDue = assignment.dueDate && new Date(assignment.dueDate) < new Date();
+  const canSubmit = assignment.allowResubmission || submissions.length === 0;
+
+  return (
+    <div className="space-y-6 max-w-5xl mx-auto">
+      <Button variant="ghost" onClick={() => router.back()}>
+        <ArrowLeft className="mr-2 h-4 w-4" />
+        Back
+      </Button>
+
+      <div>
+        <h1 className="text-2xl font-bold">{assignment.title}</h1>
+        {assignment.lesson && (
+          <p className="text-muted-foreground mt-1">
+            {assignment.lesson.module?.course?.title} → {assignment.lesson.module?.title} → {assignment.lesson.title}
+          </p>
+        )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Assignment Details</CardTitle>
+                {latestSubmission && (
+                  <Badge variant={isGraded ? "default" : "secondary"}>
+                    {isGraded ? "Graded" : "Submitted"}
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {assignment.instructions && (
+                <div>
+                  <h3 className="font-semibold mb-2">Instructions</h3>
+                  <div className="bg-muted/50 rounded-lg p-4">
+                    <p className="text-sm whitespace-pre-wrap">{assignment.instructions}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-6 text-sm border-t pt-4">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  <span>Max Points: <strong>{assignment.maxPoints}</strong></span>
+                </div>
+                {assignment.dueDate && (
+                  <div className={`flex items-center gap-2 ${isPastDue ? "text-red-500" : ""}`}>
+                    <Clock className="h-4 w-4" />
+                    <span>
+                      Due: <strong>{new Date(assignment.dueDate).toLocaleString()}</strong>
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {isPastDue && !latestSubmission && (
+                <div className="flex items-center gap-2 text-red-500 bg-red-50 dark:bg-red-950/20 p-3 rounded-lg">
+                  <AlertCircle className="h-4 w-4" />
+                  <span className="text-sm font-medium">This assignment is past due</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {latestSubmission && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Your Submission</CardTitle>
+                <CardDescription>
+                  Submitted on {new Date(latestSubmission.submittedAt).toLocaleString()}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {latestSubmission.textContent && (
+                  <div>
+                    <h4 className="font-medium mb-2">Text Submission</h4>
+                    <div className="bg-muted/50 rounded-lg p-4">
+                      <p className="text-sm whitespace-pre-wrap">{latestSubmission.textContent}</p>
+                    </div>
+                  </div>
+                )}
+
+                {latestSubmission.fileUrls && latestSubmission.fileUrls.length > 0 && (
+                  <div>
+                    <h4 className="font-medium mb-2">Attached Files</h4>
+                    <div className="space-y-2">
+                      {latestSubmission.fileUrls.map((url, index) => (
+                        <a
+                          key={index}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
+                        >
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">{url.split("/").pop() || `File ${index + 1}`}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {isGraded && (
+                  <div className="border-t pt-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-semibold flex items-center gap-2">
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                        Grade
+                      </h4>
+                      <div className="text-2xl font-bold">
+                        {latestSubmission.grade}/{assignment.maxPoints}
+                      </div>
+                    </div>
+                    <div className="text-sm text-muted-foreground mb-3">
+                      {Math.round(((latestSubmission.grade || 0) / assignment.maxPoints) * 100)}%
+                      {latestSubmission.gradedAt && (
+                        <> · Graded on {new Date(latestSubmission.gradedAt).toLocaleDateString()}</>
+                      )}
+                    </div>
+                    {latestSubmission.feedback && (
+                      <div>
+                        <h5 className="font-medium mb-2">Instructor Feedback</h5>
+                        <div className="bg-blue-50 dark:bg-blue-950/20 rounded-lg p-4">
+                          <p className="text-sm whitespace-pre-wrap">{latestSubmission.feedback}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {canSubmit && !isPastDue && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  {latestSubmission ? "Resubmit Assignment" : "Submit Assignment"}
+                </CardTitle>
+                <CardDescription>
+                  Provide your work either as text, files, or both
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="textContent">Text Submission</Label>
+                  <Textarea
+                    id="textContent"
+                    value={textContent}
+                    onChange={(e) => setTextContent(e.target.value)}
+                    placeholder="Type your response here..."
+                    rows={8}
+                    disabled={submitting}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>File Attachments (Optional)</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Upload files to storage first, then paste URLs here. Multiple URLs separated by new lines.
+                  </p>
+                  <Textarea
+                    value={fileUrls.join("\n")}
+                    onChange={(e) => setFileUrls(e.target.value.split("\n").filter(Boolean))}
+                    placeholder="https://storage.example.com/file1.pdf&#10;https://storage.example.com/file2.docx"
+                    rows={3}
+                    disabled={submitting}
+                  />
+                </div>
+
+                <Button
+                  onClick={handleSubmit}
+                  disabled={submitting || (!textContent.trim() && fileUrls.length === 0)}
+                  className="w-full"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="mr-2 h-4 w-4" />
+                      Submit Assignment
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {!canSubmit && !isPastDue && (
+            <Card>
+              <CardContent className="py-8 text-center text-muted-foreground">
+                <AlertCircle className="h-12 w-12 mx-auto mb-4 text-amber-500" />
+                <p>Resubmission is not allowed for this assignment.</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Status</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div>
+                <p className="text-muted-foreground">Submission Status</p>
+                <p className="font-medium">
+                  {isGraded ? "Graded" : latestSubmission ? "Submitted" : "Not Submitted"}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Submissions</p>
+                <p className="font-medium">{submissions.length}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Resubmission Allowed</p>
+                <p className="font-medium">{assignment.allowResubmission ? "Yes" : "No"}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {submissions.length > 1 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Previous Submissions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {submissions.slice(0, -1).reverse().map((sub, idx) => (
+                  <div key={sub.id} className="text-sm p-3 bg-muted/50 rounded-lg">
+                    <p className="font-medium">Submission {submissions.length - idx - 1}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(sub.submittedAt).toLocaleDateString()}
+                    </p>
+                    {sub.grade !== undefined && sub.grade !== null && (
+                      <p className="text-xs mt-1">
+                        Grade: {sub.grade}/{assignment.maxPoints}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

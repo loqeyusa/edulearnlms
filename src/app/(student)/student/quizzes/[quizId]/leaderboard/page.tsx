@@ -33,16 +33,31 @@ export default function QuizLeaderboardPage() {
           quizzesApi.getLeaderboard(quizId),
         ]);
 
-        setQuiz(quizRes.data);
-        setLeaderboard(leaderboardRes.data.leaderboard || []);
-      } catch (error) {
+        const quizData = (quizRes as any).data?.data?.quiz || (quizRes as any).data?.quiz || (quizRes as any).data;
+        const leaderboardData = (leaderboardRes as any).data?.data?.leaderboard || (leaderboardRes as any).data?.leaderboard || [];
+
+        setQuiz(quizData);
+        setLeaderboard(leaderboardData);
+      } catch (error: any) {
         console.error("Failed to fetch leaderboard:", error);
+        // If leaderboard is not available for this quiz type, just show the error
+        if (error.response?.status === 400) {
+          // Quiz doesn't have a leaderboard - just load quiz data
+          try {
+            const quizRes = await quizzesApi.getQuiz(quizId);
+            const quizData = (quizRes as any).data?.data?.quiz || (quizRes as any).data?.quiz || (quizRes as any).data;
+            setQuiz(quizData);
+          } catch {
+            // Ignore
+          }
+        }
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quizId]);
 
   const getRankIcon = (rank: number) => {

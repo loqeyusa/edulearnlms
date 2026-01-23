@@ -76,4 +76,10 @@ export const coursesApi = {
 
   getLessonContents: (lessonId: string) =>
     api.get<{ contents: LessonContent[] }>(`/lessons/${lessonId}/contents`),
+
+  enrollInCourse: (courseId: string) =>
+    api.post(`/progress/courses/${courseId}/enroll`),
+
+  unenrollFromCourse: (courseId: string) =>
+    api.delete(`/progress/courses/${courseId}/unenroll`),
 };

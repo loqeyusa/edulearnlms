@@ -64,6 +64,9 @@ export interface LeaderboardResponse {
 }
 
 export const quizzesApi = {
+  getMyQuizzes: () =>
+    api.get<{ quizzes: any[] }>(`/quizzes/my-quizzes`),
+
   getByCourse: (courseId: string) =>
     api.get<{ quizzes: Quiz[] }>(`/quizzes/course/${courseId}`),
 

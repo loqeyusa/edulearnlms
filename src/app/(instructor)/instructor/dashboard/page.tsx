@@ -35,15 +35,16 @@ export default function InstructorDashboardPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const coursesRes = await instructorApi.getMyCourses().catch(() => ({ data: { courses: [] } }));
-        const coursesList = coursesRes.data.courses || [];
+        const coursesRes = await instructorApi.getMyCourses().catch(() => ({ data: { data: [] } }));
+        const coursesList = (coursesRes.data as any).data || coursesRes.data.courses || [];
         setCourses(coursesList);
 
         const allQuizzes: InstructorQuiz[] = [];
         for (const course of coursesList.slice(0, 5)) {
           try {
             const quizzesRes = await instructorApi.getQuizzesByCourse(course.id);
-            allQuizzes.push(...(quizzesRes.data.quizzes || []));
+            const quizzesList = (quizzesRes.data as any).data || quizzesRes.data.quizzes || [];
+            allQuizzes.push(...quizzesList);
           } catch (e) {
             // Course might not have quizzes
           }
@@ -51,7 +52,8 @@ export default function InstructorDashboardPage() {
         setQuizzes(allQuizzes);
 
         const sessionsRes = await instructorApi.getMySessions().catch(() => ({ data: { sessions: [] } }));
-        setSessions(sessionsRes.data.sessions || []);
+        const sessionsList = (sessionsRes.data as any).data || sessionsRes.data.sessions || [];
+        setSessions(sessionsList);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
         toast.error("Failed to load dashboard");

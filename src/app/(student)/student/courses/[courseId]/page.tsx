@@ -33,6 +33,7 @@ export default function CourseViewerPage() {
 
   const [course, setCourse] = useState<CourseHierarchy | null>(null);
   const [progress, setProgress] = useState<CourseProgressDetail | null>(null);
+  const [lessonProgress, setLessonProgress] = useState<Map<string, string>>(new Map());
   const [expandedModules, setExpandedModules] = useState<Set<string>>(
     new Set()
   );
@@ -46,13 +47,28 @@ export default function CourseViewerPage() {
           progressApi.getCourseProgress(courseId).catch(() => null),
         ]);
 
-        setCourse(courseRes.data);
+        // API returns wrapped response
+        const courseData = (courseRes as any).data?.data || (courseRes as any).data;
+        setCourse(courseData);
         if (progressRes) {
-          setProgress(progressRes.data);
+          const progressData = (progressRes as any).data?.data || (progressRes as any).data;
+          console.log('Progress data received:', progressData);
+          setProgress(progressData);
+
+          // Extract lesson progress statuses
+          if (progressData?.lessonProgress) {
+            const progressMap = new Map<string, string>();
+            progressData.lessonProgress.forEach((lp: any) => {
+              progressMap.set(lp.lessonId, lp.status);
+            });
+            setLessonProgress(progressMap);
+            console.log('Lesson progress map:', progressMap);
+          }
         }
 
-        if (courseRes.data.modules.length > 0) {
-          setExpandedModules(new Set([courseRes.data.modules[0].id]));
+        // Expand first module by default
+        if (courseData?.modules && courseData.modules.length > 0) {
+          setExpandedModules(new Set([courseData.modules[0].id]));
         }
       } catch (error) {
         console.error("Failed to fetch course:", error);
@@ -118,14 +134,14 @@ export default function CourseViewerPage() {
         </div>
       </div>
 
-      {progress && (
+      {progress && progress.courseProgress && (
         <Card>
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Your Progress</p>
                 <p className="text-2xl font-bold">
-                  {Math.round(progress.completionPercentage)}%
+                  {Math.round(progress.courseProgress.completionPercentage || 0)}%
                 </p>
               </div>
               <div className="text-right">
@@ -138,7 +154,7 @@ export default function CourseViewerPage() {
             <div className="mt-3 h-2 rounded-full bg-muted">
               <div
                 className="h-2 rounded-full bg-primary transition-all"
-                style={{ width: `${progress.completionPercentage}%` }}
+                style={{ width: `${progress.courseProgress.completionPercentage || 0}%` }}
               />
             </div>
           </CardContent>
@@ -148,7 +164,7 @@ export default function CourseViewerPage() {
       <div className="space-y-4">
         <h2 className="text-xl font-semibold">Course Content</h2>
 
-        {course.modules.length === 0 ? (
+        {!course.modules || course.modules.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center">
               <p className="text-muted-foreground">
@@ -168,6 +184,7 @@ export default function CourseViewerPage() {
                   isExpanded={expandedModules.has(module.id)}
                   onToggle={() => toggleModule(module.id)}
                   getLessonIcon={getLessonIcon}
+                  lessonProgress={lessonProgress}
                 />
               ))}
           </div>
@@ -183,6 +200,7 @@ interface ModuleAccordionProps {
   isExpanded: boolean;
   onToggle: () => void;
   getLessonIcon: (type: string) => typeof BookOpen;
+  lessonProgress: Map<string, string>;
 }
 
 function ModuleAccordion({
@@ -191,6 +209,7 @@ function ModuleAccordion({
   isExpanded,
   onToggle,
   getLessonIcon,
+  lessonProgress,
 }: ModuleAccordionProps) {
   return (
     <Card>
@@ -205,7 +224,7 @@ function ModuleAccordion({
           <div>
             <h3 className="font-medium">{module.title}</h3>
             <p className="text-sm text-muted-foreground">
-              {module.lessons.length} lessons
+              {module.lessons?.length || 0} lessons
             </p>
           </div>
         </div>
@@ -216,19 +235,25 @@ function ModuleAccordion({
         )}
       </button>
 
-      {isExpanded && module.lessons.length > 0 && (
+      {isExpanded && module.lessons && module.lessons.length > 0 && (
         <div className="border-t">
           {module.lessons
             .sort((a, b) => a.orderIndex - b.orderIndex)
             .map((lesson) => {
               const Icon = getLessonIcon(lesson.type);
+              const isCompleted = lessonProgress.get(lesson.id) === 'COMPLETED';
+              console.log(`Lesson ${lesson.title}: ${lesson.id} -> ${lessonProgress.get(lesson.id)} -> isCompleted: ${isCompleted}`);
               return (
                 <Link
                   key={lesson.id}
                   href={`/student/courses/${courseId}/lessons/${lesson.id}`}
                   className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0 hover:bg-muted/50"
                 >
-                  <Circle className="h-4 w-4 text-muted-foreground" />
+                  {isCompleted ? (
+                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <Circle className="h-4 w-4 text-muted-foreground" />
+                  )}
                   <Icon className="h-4 w-4 text-muted-foreground" />
                   <span className="flex-1">{lesson.title}</span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />

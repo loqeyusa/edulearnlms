@@ -37,6 +37,7 @@ const studentNavigation: NavSection[] = [
     items: [
       { label: "Dashboard", href: "/student", icon: LayoutDashboard },
       { label: "My Courses", href: "/student/courses", icon: BookOpen },
+      { label: "Quizzes", href: "/student/quizzes", icon: ClipboardList },
       { label: "Live Sessions", href: "/student/live-sessions", icon: Video },
       { label: "Assignments", href: "/student/assignments", icon: FileText },
       { label: "Grades", href: "/student/grades", icon: BarChart3 },

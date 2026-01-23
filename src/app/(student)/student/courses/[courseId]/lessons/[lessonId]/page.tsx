@@ -41,25 +41,33 @@ export default function LessonViewerPage() {
           progressApi.getLessonProgress(lessonId).catch(() => null),
         ]);
 
-        setLesson(lessonRes.data);
-        setCourse(courseRes.data);
+        // Handle wrapped responses
+        const lessonData = (lessonRes as any).data?.data || (lessonRes as any).data;
+        const courseData = (courseRes as any).data?.data || (courseRes as any).data;
+        const progressData = (progressRes as any)?.data?.data || (progressRes as any)?.data;
 
-        if (progressRes?.data?.status === "COMPLETED") {
+        setLesson(lessonData);
+        setCourse(courseData);
+
+        if (progressData?.status === "COMPLETED") {
           setIsCompleted(true);
         }
 
-        const allLessons = courseRes.data.modules
-          .sort((a, b) => a.orderIndex - b.orderIndex)
-          .flatMap((m) =>
-            m.lessons.sort((a, b) => a.orderIndex - b.orderIndex)
-          );
-        const currentIndex = allLessons.findIndex((l) => l.id === lessonId);
+        // Calculate prev/next lessons
+        if (courseData?.modules) {
+          const allLessons = courseData.modules
+            .sort((a: any, b: any) => a.orderIndex - b.orderIndex)
+            .flatMap((m: any) =>
+              (m.lessons || []).sort((a: any, b: any) => a.orderIndex - b.orderIndex)
+            );
+          const currentIndex = allLessons.findIndex((l: any) => l.id === lessonId);
 
-        if (currentIndex > 0) {
-          setPrevLesson(allLessons[currentIndex - 1]);
-        }
-        if (currentIndex < allLessons.length - 1) {
-          setNextLesson(allLessons[currentIndex + 1]);
+          if (currentIndex > 0) {
+            setPrevLesson(allLessons[currentIndex - 1]);
+          }
+          if (currentIndex < allLessons.length - 1) {
+            setNextLesson(allLessons[currentIndex + 1]);
+          }
         }
       } catch (error) {
         console.error("Failed to fetch lesson:", error);
@@ -118,7 +126,11 @@ export default function LessonViewerPage() {
     );
   }
 
-  const Icon = getLessonIcon(lesson.type);
+  // Debug: log lesson data
+  console.log('Lesson data:', lesson);
+  console.log('Lesson contents:', lesson.contents);
+
+  const Icon = getLessonIcon(lesson.type || lesson.lessonType);
 
   return (
     <div className="space-y-6">
@@ -133,7 +145,7 @@ export default function LessonViewerPage() {
         <div className="flex-1">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Icon className="h-4 w-4" />
-            <span className="capitalize">{lesson.type.toLowerCase()}</span>
+            <span className="capitalize">{lesson.type?.toLowerCase() || 'lesson'}</span>
           </div>
           <h1 className="text-2xl font-bold">{lesson.title}</h1>
         </div>
@@ -150,36 +162,42 @@ export default function LessonViewerPage() {
           {lesson.contents && lesson.contents.length > 0 ? (
             lesson.contents
               .sort((a, b) => a.orderIndex - b.orderIndex)
-              .map((content) => (
-                <div key={content.id} className="mb-6 last:mb-0">
-                  {content.contentType === "TEXT" && (
-                    <div dangerouslySetInnerHTML={{ __html: content.content }} />
-                  )}
-                  {content.contentType === "VIDEO" && (
-                    <div className="aspect-video">
-                      <iframe
-                        src={content.content}
-                        className="h-full w-full rounded-lg"
-                        allowFullScreen
-                      />
-                    </div>
-                  )}
-                  {content.contentType === "EMBED" && (
-                    <div dangerouslySetInnerHTML={{ __html: content.content }} />
-                  )}
-                  {content.contentType === "FILE" && (
-                    <a
-                      href={content.content}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-lg border p-4 hover:bg-muted/50"
-                    >
-                      <FileText className="h-5 w-5" />
-                      <span>Download File</span>
-                    </a>
-                  )}
-                </div>
-              ))
+              .map((content) => {
+                // Extract actual content from either content or contentData.html
+                const htmlContent = content.content || content.contentData?.html || '';
+                console.log('Rendering content:', content.contentType, htmlContent);
+
+                return (
+                  <div key={content.id} className="mb-6 last:mb-0">
+                    {content.contentType === "TEXT" && htmlContent && (
+                      <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
+                    )}
+                    {content.contentType === "VIDEO" && htmlContent && (
+                      <div className="aspect-video">
+                        <iframe
+                          src={htmlContent}
+                          className="h-full w-full rounded-lg"
+                          allowFullScreen
+                        />
+                      </div>
+                    )}
+                    {content.contentType === "EMBED" && htmlContent && (
+                      <div dangerouslySetInnerHTML={{ __html: htmlContent }} />
+                    )}
+                    {content.contentType === "FILE" && htmlContent && (
+                      <a
+                        href={htmlContent}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg border p-4 hover:bg-muted/50"
+                      >
+                        <FileText className="h-5 w-5" />
+                        <span>Download File</span>
+                      </a>
+                    )}
+                  </div>
+                );
+              })
           ) : (
             <p className="text-muted-foreground">
               No content available for this lesson.

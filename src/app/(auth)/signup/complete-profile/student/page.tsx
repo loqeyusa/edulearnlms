@@ -97,7 +97,7 @@ function StudentProfileContent() {
         bio: formData.bio || undefined,
         educationLevel: formData.educationLevel || undefined,
         goals: formData.goals || undefined,
-        interests: formData.interests.length > 0 ? formData.interests : undefined,
+        interests: formData.interests.length > 0 ? formData.interests.join(", ") : undefined,
       });
 
       const { accessToken, refreshToken, user: updatedUser, canAccessDashboard } = response.data;

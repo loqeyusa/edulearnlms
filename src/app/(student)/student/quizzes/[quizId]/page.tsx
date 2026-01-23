@@ -160,7 +160,7 @@ export default function QuizPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-lg border p-4">
                 <p className="text-sm text-muted-foreground">Questions</p>
-                <p className="text-2xl font-bold">{quiz.questions.length}</p>
+                <p className="text-2xl font-bold">{quiz.questions?.length || 0}</p>
               </div>
               <div className="rounded-lg border p-4">
                 <p className="text-sm text-muted-foreground">Time Limit</p>
@@ -173,7 +173,7 @@ export default function QuizPage() {
               <div className="rounded-lg border p-4">
                 <p className="text-sm text-muted-foreground">Type</p>
                 <p className="text-2xl font-bold capitalize">
-                  {quiz.quizType.toLowerCase()}
+                  {quiz.quizType?.toLowerCase() || "quiz"}
                 </p>
               </div>
               <div className="rounded-lg border p-4">

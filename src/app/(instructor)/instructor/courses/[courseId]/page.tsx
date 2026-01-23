@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowLeft,
   Plus,
@@ -68,17 +69,20 @@ export default function CourseBuilderPage() {
   const fetchCourse = useCallback(async () => {
     try {
       const courseRes = await instructorApi.getCourse(courseId);
-      setCourse(courseRes.data);
-      setCourseTitle(courseRes.data.title);
-      setCourseDescription(courseRes.data.description || "");
+      const course = (courseRes.data as any).data || courseRes.data;
+      setCourse(course);
+      setCourseTitle(course.title);
+      setCourseDescription(course.description || "");
 
       const modulesRes = await instructorApi.getModules(courseId);
+      const modulesData = (modulesRes.data as any).data || modulesRes.data.modules || [];
       const modulesWithLessons: ModuleWithLessons[] = await Promise.all(
-        (modulesRes.data.modules || []).map(async (mod) => {
+        modulesData.map(async (mod: any) => {
           const lessonsRes = await instructorApi.getLessons(mod.id);
+          const lessonsData = (lessonsRes.data as any).data || lessonsRes.data.lessons || [];
           return {
             ...mod,
-            lessons: lessonsRes.data.lessons || [],
+            lessons: lessonsData,
             expanded: false,
           };
         })
@@ -140,7 +144,8 @@ export default function CourseBuilderPage() {
         title: newModuleTitle,
         orderIndex: modules.length + 1,
       });
-      setModules([...modules, { ...res.data, lessons: [], expanded: false }]);
+      const moduleData = (res.data as any).data || res.data;
+      setModules([...modules, { ...moduleData, lessons: [], expanded: false }]);
       setNewModuleTitle("");
       setAddingModule(false);
       toast.success("Module added!");
@@ -168,12 +173,14 @@ export default function CourseBuilderPage() {
     try {
       const res = await instructorApi.createLesson(moduleId, {
         title: newLessonTitle,
+        lessonType: "MIXED", // Default to MIXED type which supports all content types
         orderIndex: module.lessons.length + 1,
       });
+      const lessonData = (res.data as any).data || res.data;
       setModules(
         modules.map((m) =>
           m.id === moduleId
-            ? { ...m, lessons: [...m.lessons, res.data], expanded: true }
+            ? { ...m, lessons: [...m.lessons, lessonData], expanded: true }
             : m
         )
       );
@@ -417,29 +424,34 @@ export default function CourseBuilderPage() {
                   <CardContent className="pt-0 pb-4">
                     <div className="ml-8 space-y-2">
                       {module.lessons.map((lesson, lessonIdx) => (
-                        <div
+                        <Link
                           key={lesson.id}
-                          className="flex items-center gap-3 rounded-lg border p-3"
+                          href={`/instructor/courses/${courseId}/lessons/${lesson.id}`}
+                          className="block"
                         >
-                          <FileText className="h-4 w-4 text-muted-foreground" />
-                          <span className="flex-1">
-                            {lessonIdx + 1}. {lesson.title}
-                          </span>
-                          <Badge
-                            variant={lesson.isPublished ? "default" : "secondary"}
-                          >
-                            {lesson.isPublished ? "Published" : "Draft"}
-                          </Badge>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() =>
-                              handleDeleteLesson(lesson.id, module.id)
-                            }
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
+                          <div className="flex items-center gap-3 rounded-lg border p-3 hover:bg-accent transition-colors cursor-pointer">
+                            <FileText className="h-4 w-4 text-muted-foreground" />
+                            <span className="flex-1">
+                              {lessonIdx + 1}. {lesson.title}
+                            </span>
+                            <Badge
+                              variant={lesson.isPublished ? "default" : "secondary"}
+                            >
+                              {lesson.isPublished ? "Published" : "Draft"}
+                            </Badge>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleDeleteLesson(lesson.id, module.id);
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </Link>
                       ))}
 
                       {addingLessonTo === module.id ? (

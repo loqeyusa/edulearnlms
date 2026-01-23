@@ -48,8 +48,13 @@ export default function AssignmentGradingPage() {
         instructorApi.getAssignment(assignmentId),
         instructorApi.getSubmissions(assignmentId),
       ]);
-      setAssignment(assignmentRes.data);
-      setSubmissions(submissionsRes.data.submissions || []);
+      
+      // Handle nested response structure
+      const assignmentData = (assignmentRes as any).data?.data || (assignmentRes as any).data || assignmentRes;
+      const submissionsData = (submissionsRes as any).data?.data || (submissionsRes as any).data?.submissions || (submissionsRes as any).data || [];
+      
+      setAssignment(assignmentData);
+      setSubmissions(Array.isArray(submissionsData) ? submissionsData : []);
     } catch (error) {
       console.error("Failed to fetch assignment:", error);
       toast.error("Failed to load assignment");
@@ -64,7 +69,9 @@ export default function AssignmentGradingPage() {
 
   const handleSelectSubmission = (submission: AssignmentSubmission) => {
     setSelectedSubmission(submission);
-    setGradeScore(submission.score?.toString() || "");
+    // Use 'grade' property from API (score is an alias)
+    const currentGrade = (submission as any).grade || submission.score;
+    setGradeScore(currentGrade?.toString() || "");
     setGradeFeedback(submission.feedback || "");
   };
 
@@ -84,20 +91,24 @@ export default function AssignmentGradingPage() {
         feedback: gradeFeedback,
       });
 
-      setSubmissions(
-        submissions.map((s) =>
-          s.id === selectedSubmission.id
-            ? { ...s, score, feedback: gradeFeedback, status: "GRADED" as const }
-            : s
-        )
+      // Update submissions list with new grade
+      const updatedSubmissions = submissions.map((s) =>
+        s.id === selectedSubmission.id
+          ? { ...s, score, grade: score, feedback: gradeFeedback, status: "GRADED" as const }
+          : s
       );
+      setSubmissions(updatedSubmissions);
+      
+      // Update selected submission
       setSelectedSubmission({
         ...selectedSubmission,
         score,
+        grade: score,
         feedback: gradeFeedback,
         status: "GRADED",
       });
-      toast.success("Submission graded!");
+      
+      toast.success("Submission graded successfully!");
     } catch (error) {
       toast.error("Failed to grade submission");
     } finally {
@@ -224,9 +235,10 @@ export default function AssignmentGradingPage() {
                 {selectedSubmission.textContent && (
                   <div className="space-y-2">
                     <h4 className="font-medium">Submission</h4>
-                    <div className="rounded-lg border p-4 bg-muted/50 whitespace-pre-wrap">
-                      {selectedSubmission.textContent}
-                    </div>
+                    <div 
+                      className="rounded-lg border p-4 bg-muted/50 prose prose-sm max-w-none"
+                      dangerouslySetInnerHTML={{ __html: selectedSubmission.textContent }}
+                    />
                   </div>
                 )}
 
@@ -252,27 +264,35 @@ export default function AssignmentGradingPage() {
                 )}
 
                 <div className="border-t pt-4 space-y-4">
-                  <h4 className="font-medium">Grading</h4>
+                  <h4 className="font-medium text-lg">Grading</h4>
                   <div className="space-y-2">
-                    <label className="text-sm text-muted-foreground">
+                    <label className="text-sm font-medium">
                       Score (out of {assignment.maxPoints})
                     </label>
-                    <Input
-                      type="number"
-                      placeholder="Enter score"
-                      value={gradeScore}
-                      onChange={(e) => setGradeScore(e.target.value)}
-                      min={0}
-                      max={assignment.maxPoints}
-                    />
+                    <div className="flex items-center gap-3">
+                      <Input
+                        type="number"
+                        placeholder="Enter score"
+                        value={gradeScore}
+                        onChange={(e) => setGradeScore(e.target.value)}
+                        min={0}
+                        max={assignment.maxPoints}
+                        className="flex-1"
+                      />
+                      {gradeScore && !isNaN(parseInt(gradeScore)) && (
+                        <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">
+                          {Math.round((parseInt(gradeScore) / assignment.maxPoints) * 100)}%
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm text-muted-foreground">
-                      Feedback (optional)
+                    <label className="text-sm font-medium">
+                      Feedback
                     </label>
                     <textarea
-                      className="w-full rounded-md border p-3 min-h-[100px]"
-                      placeholder="Provide feedback to the student..."
+                      className="w-full rounded-md border border-input bg-background p-3 min-h-[120px] text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 resize-none"
+                      placeholder="Provide detailed feedback to help the student improve..."
                       value={gradeFeedback}
                       onChange={(e) => setGradeFeedback(e.target.value)}
                     />
@@ -281,11 +301,12 @@ export default function AssignmentGradingPage() {
                     onClick={handleGrade}
                     disabled={grading || !gradeScore}
                     className="w-full"
+                    size="lg"
                   >
                     {grading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Saving...
+                        Saving Grade...
                       </>
                     ) : (
                       <>
@@ -350,8 +371,9 @@ function SubmissionCard({
             <div className="text-right">
               <div className="flex items-center gap-1 text-green-600">
                 <CheckCircle2 className="h-4 w-4" />
-                <span className="font-medium">{submission.score}</span>
+                <span className="font-medium">{(submission as any).grade || submission.score}</span>
               </div>
+              <p className="text-xs text-muted-foreground mt-0.5">points</p>
             </div>
           ) : (
             <Badge variant="secondary">Pending</Badge>

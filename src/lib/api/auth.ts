@@ -28,7 +28,7 @@ export interface VerifyOtpResponse extends AuthStatusFlags {
 
 export interface StudentProfileData {
   bio?: string;
-  interests?: string[];
+  interests?: string;
   educationLevel?: string;
   goals?: string;
 }

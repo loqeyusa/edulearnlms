@@ -12,6 +12,9 @@ import {
   EyeOff,
   GripVertical,
   Trophy,
+  Edit,
+  Check,
+  X,
 } from "lucide-react";
 import {
   Card,
@@ -24,6 +27,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { instructorApi } from "@/lib/api/instructor";
 import type { InstructorQuiz, QuizQuestion } from "@/lib/api/instructor";
 import { toast } from "@/lib/toast";
@@ -50,11 +60,20 @@ export default function QuizBuilderPage() {
 
   const [quizTitle, setQuizTitle] = useState("");
   const [quizDescription, setQuizDescription] = useState("");
+  const [quizType, setQuizType] = useState<"NORMAL" | "LEADERBOARD">("NORMAL");
   const [timeLimit, setTimeLimit] = useState(0);
   const [passThreshold, setPassThreshold] = useState(60);
 
   const [addingQuestion, setAddingQuestion] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState<string | null>(null);
   const [newQuestion, setNewQuestion] = useState({
+    questionText: "",
+    questionType: "MCQ" as "MCQ" | "MULTI_SELECT",
+    options: ["", "", "", ""],
+    correctAnswers: [] as string[],
+    points: 10,
+  });
+  const [editQuestion, setEditQuestion] = useState({
     questionText: "",
     questionType: "MCQ" as "MCQ" | "MULTI_SELECT",
     options: ["", "", "", ""],
@@ -65,17 +84,35 @@ export default function QuizBuilderPage() {
   const fetchQuiz = useCallback(async () => {
     try {
       const res = await instructorApi.getQuiz(quizId);
-      setQuiz(res.data);
-      setQuizTitle(res.data.title);
-      setQuizDescription(res.data.description || "");
-      setTimeLimit((res.data.timeLimitSeconds || 0) / 60);
-      setPassThreshold(res.data.passThreshold || 60);
+      console.log("Quiz detail response:", res.data);
+      // Backend returns { data: { quiz, questions } }
+      const quizData = (res.data as any).data || res.data;
+      console.log("Quiz data structure:", quizData);
+      const fullQuiz = quizData.quiz ? { ...quizData.quiz, questions: quizData.questions || [] } : quizData;
+      console.log("Full quiz with questions:", fullQuiz);
+      console.log("Questions array:", fullQuiz.questions);
+      console.log("First question details:", fullQuiz.questions[0]);
+      console.log("Second question details:", fullQuiz.questions[1]);
+      setQuiz(fullQuiz);
+      setQuizTitle(fullQuiz.title);
+      setQuizDescription(fullQuiz.description || "");
+      setQuizType(fullQuiz.quizType || "NORMAL");
+      setTimeLimit((fullQuiz.timeLimitSeconds || 0) / 60);
+      setPassThreshold(fullQuiz.passThreshold || 60);
 
-      try {
-        const leaderboardRes = await instructorApi.getQuizLeaderboard(quizId);
-        setLeaderboard(leaderboardRes.data.leaderboard || []);
-      } catch (e) {
-        // Quiz might not have attempts yet
+      // Only fetch leaderboard for LEADERBOARD type quizzes
+      if (fullQuiz.quizType === 'LEADERBOARD') {
+        try {
+          const leaderboardRes = await instructorApi.getQuizLeaderboard(quizId);
+          const leaderboardData = (leaderboardRes.data as any).data || leaderboardRes.data;
+          setLeaderboard(leaderboardData.leaderboard || []);
+        } catch (e: any) {
+          // Quiz might not have attempts yet
+          console.log('Failed to fetch leaderboard:', e);
+          setLeaderboard([]);
+        }
+      } else {
+        setLeaderboard([]);
       }
     } catch (error) {
       console.error("Failed to fetch quiz:", error);
@@ -95,18 +132,20 @@ export default function QuizBuilderPage() {
       await instructorApi.updateQuiz(quizId, {
         title: quizTitle,
         description: quizDescription,
+        quizType: quizType,
         timeLimitSeconds: timeLimit * 60,
         passThreshold,
       });
       setQuiz((prev) =>
         prev
           ? {
-              ...prev,
-              title: quizTitle,
-              description: quizDescription,
-              timeLimitSeconds: timeLimit * 60,
-              passThreshold,
-            }
+            ...prev,
+            title: quizTitle,
+            description: quizDescription,
+            quizType: quizType,
+            timeLimitSeconds: timeLimit * 60,
+            passThreshold,
+          }
           : prev
       );
       toast.success("Quiz settings saved!");
@@ -162,8 +201,10 @@ export default function QuizBuilderPage() {
         orderIndex: (quiz?.questions.length || 0) + 1,
       });
 
+      const questionData = (res.data as any).data || res.data;
+      console.log("Added question data:", questionData);
       setQuiz((prev) =>
-        prev ? { ...prev, questions: [...prev.questions, res.data] } : prev
+        prev ? { ...prev, questions: [...prev.questions, questionData] } : prev
       );
       setNewQuestion({
         questionText: "",
@@ -190,6 +231,98 @@ export default function QuizBuilderPage() {
       toast.success("Question deleted");
     } catch (error) {
       toast.error("Failed to delete question");
+    }
+  };
+
+  const handleEditQuestion = (question: QuizQuestion) => {
+    const correctAnswers = Array.isArray(question.correctAnswer)
+      ? question.correctAnswer
+      : question.correctAnswer
+      ? [question.correctAnswer]
+      : [];
+    
+    setEditQuestion({
+      questionText: question.questionText,
+      questionType: question.questionType,
+      options: [...question.options],
+      correctAnswers,
+      points: question.points,
+    });
+    setEditingQuestion(question.id);
+  };
+
+  const handleUpdateQuestion = async () => {
+    if (!editingQuestion) return;
+    
+    if (!editQuestion.questionText.trim()) {
+      toast.error("Please enter a question");
+      return;
+    }
+
+    const validOptions = editQuestion.options.filter((o) => o.trim());
+    if (validOptions.length < 2) {
+      toast.error("Please add at least 2 options");
+      return;
+    }
+
+    if (editQuestion.correctAnswers.length === 0) {
+      toast.error("Please select at least one correct answer");
+      return;
+    }
+
+    try {
+      const correctAnswer = editQuestion.questionType === "MCQ"
+        ? editQuestion.correctAnswers[0]
+        : editQuestion.correctAnswers;
+
+      const originalQuestion = quiz?.questions.find(q => q.id === editingQuestion);
+      const updatePayload = {
+        questionText: editQuestion.questionText,
+        questionType: editQuestion.questionType,
+        options: validOptions,
+        correctAnswer,
+        points: editQuestion.points,
+        orderIndex: originalQuestion?.orderIndex,
+      };
+      
+      console.log('Updating question with payload:', updatePayload);
+      const res = await instructorApi.updateQuestion(quizId, editingQuestion, updatePayload);
+      console.log('Update question response:', res.data);
+
+      const questionData = (res.data as any).data || res.data;
+      setQuiz((prev) =>
+        prev
+          ? {
+              ...prev,
+              questions: prev.questions.map((q) =>
+                q.id === editingQuestion ? questionData : q
+              ),
+            }
+          : prev
+      );
+      setEditingQuestion(null);
+      toast.success("Question updated!");
+    } catch (error) {
+      toast.error("Failed to update question");
+    }
+  };
+
+  const toggleEditCorrectAnswer = (option: string) => {
+    if (editQuestion.questionType === "MCQ") {
+      setEditQuestion({ ...editQuestion, correctAnswers: [option] });
+    } else {
+      const current = editQuestion.correctAnswers;
+      if (current.includes(option)) {
+        setEditQuestion({
+          ...editQuestion,
+          correctAnswers: current.filter((a) => a !== option),
+        });
+      } else {
+        setEditQuestion({
+          ...editQuestion,
+          correctAnswers: [...current, option],
+        });
+      }
     }
   };
 
@@ -399,48 +532,149 @@ export default function QuizBuilderPage() {
               {quiz.questions.map((question, idx) => (
                 <Card key={question.id}>
                   <CardContent className="pt-4">
-                    <div className="flex items-start gap-3">
-                      <GripVertical className="h-5 w-5 text-muted-foreground mt-1 cursor-move" />
-                      <div className="flex-1">
-                        <div className="flex items-start justify-between">
-                          <p className="font-medium">
-                            {idx + 1}. {question.questionText}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline">{question.points} pts</Badge>
-                            <Badge variant="secondary" className="text-xs">
-                              {question.questionType === "MCQ" ? "Single" : "Multi"}
-                            </Badge>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDeleteQuestion(question.id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
+                    {editingQuestion === question.id ? (
+                      <div className="space-y-4">
+                        <Input
+                          placeholder="Enter your question"
+                          value={editQuestion.questionText}
+                          onChange={(e) =>
+                            setEditQuestion({ ...editQuestion, questionText: e.target.value })
+                          }
+                        />
+
+                        <div className="flex gap-4">
+                          <select
+                            className="rounded-md border p-2"
+                            value={editQuestion.questionType}
+                            onChange={(e) =>
+                              setEditQuestion({
+                                ...editQuestion,
+                                questionType: e.target.value as "MCQ" | "MULTI_SELECT",
+                                correctAnswers: [],
+                              })
+                            }
+                          >
+                            <option value="MCQ">Single Choice</option>
+                            <option value="MULTI_SELECT">Multiple Choice</option>
+                          </select>
+                          <Input
+                            type="number"
+                            placeholder="Points"
+                            value={editQuestion.points}
+                            onChange={(e) =>
+                              setEditQuestion({
+                                ...editQuestion,
+                                points: parseInt(e.target.value) || 10,
+                              })
+                            }
+                            className="w-24"
+                          />
                         </div>
-                        <div className="mt-2 space-y-1">
-                          {question.options.map((option, optIdx) => {
-                            const isCorrect = Array.isArray(question.correctAnswer)
-                              ? question.correctAnswer.includes(option)
-                              : option === question.correctAnswer;
-                            return (
-                              <div
-                                key={optIdx}
-                                className={`text-sm px-2 py-1 rounded ${
-                                  isCorrect
-                                    ? "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400"
-                                    : "text-muted-foreground"
-                                }`}
-                              >
-                                {option}
-                              </div>
-                            );
-                          })}
+
+                        <div className="space-y-2">
+                          <p className="text-sm font-medium">
+                            Options {editQuestion.questionType === "MULTI_SELECT" && "(select all correct answers)"}
+                          </p>
+                          {editQuestion.options.map((option, optIdx) => (
+                            <div key={optIdx} className="flex items-center gap-2">
+                              <input
+                                type={editQuestion.questionType === "MCQ" ? "radio" : "checkbox"}
+                                name={`editCorrectAnswer-${question.id}`}
+                                checked={editQuestion.correctAnswers.includes(option) && option !== ""}
+                                onChange={() => option.trim() && toggleEditCorrectAnswer(option)}
+                                disabled={!option.trim()}
+                              />
+                              <Input
+                                placeholder={`Option ${optIdx + 1}`}
+                                value={option}
+                                onChange={(e) => {
+                                  const newOptions = [...editQuestion.options];
+                                  const oldValue = newOptions[optIdx];
+                                  newOptions[optIdx] = e.target.value;
+                                  setEditQuestion({
+                                    ...editQuestion,
+                                    options: newOptions,
+                                    correctAnswers: editQuestion.correctAnswers.map((a) =>
+                                      a === oldValue ? e.target.value : a
+                                    ),
+                                  });
+                                }}
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="flex gap-2">
+                          <Button onClick={handleUpdateQuestion} size="sm">
+                            <Check className="mr-2 h-4 w-4" />
+                            Save
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditingQuestion(null)}
+                          >
+                            <X className="mr-2 h-4 w-4" />
+                            Cancel
+                          </Button>
                         </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="flex items-start gap-3">
+                        <GripVertical className="h-5 w-5 text-muted-foreground mt-1 cursor-move" />
+                        <div className="flex-1">
+                          <div className="flex items-start justify-between">
+                            <p className="font-medium">
+                              {idx + 1}. {question.questionText}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline">{question.points} pts</Badge>
+                              <Badge variant="secondary" className="text-xs">
+                                {question.questionType === "MCQ" ? "Single" : "Multi"}
+                              </Badge>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditQuestion(question)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteQuestion(question.id)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="mt-2 space-y-1">
+                            {question.correctAnswer === null || 
+                             (Array.isArray(question.correctAnswer) && question.correctAnswer.length === 0) ? (
+                              <div className="text-sm text-red-500 bg-red-50 dark:bg-red-900/10 px-2 py-1 rounded">
+                                ⚠️ No correct answer set for this question
+                              </div>
+                            ) : null}
+                            {question.options.map((option, optIdx) => {
+                              const isCorrect = Array.isArray(question.correctAnswer)
+                                ? question.correctAnswer.includes(option)
+                                : option === question.correctAnswer;
+                              return (
+                                <div
+                                  key={optIdx}
+                                  className={`text-sm px-2 py-1 rounded ${isCorrect
+                                    ? "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400 font-medium"
+                                    : "text-muted-foreground"
+                                    }`}
+                                >
+                                  {isCorrect ? "✓ " : ""}{option}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -468,6 +702,21 @@ export default function QuizBuilderPage() {
                   value={quizDescription}
                   onChange={(e) => setQuizDescription(e.target.value)}
                 />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Quiz Type</label>
+                <Select value={quizType} onValueChange={(val) => setQuizType(val as "NORMAL" | "LEADERBOARD")}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NORMAL">Normal Quiz</SelectItem>
+                    <SelectItem value="LEADERBOARD">Leaderboard Quiz</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Leaderboard quizzes rank students by score and completion time
+                </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
@@ -527,15 +776,14 @@ export default function QuizBuilderPage() {
                     >
                       <div className="flex items-center gap-3">
                         <span
-                          className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
-                            entry.rank === 1
-                              ? "bg-yellow-100 text-yellow-800"
-                              : entry.rank === 2
-                                ? "bg-gray-100 text-gray-800"
-                                : entry.rank === 3
-                                  ? "bg-orange-100 text-orange-800"
-                                  : "bg-muted"
-                          }`}
+                          className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${entry.rank === 1
+                            ? "bg-yellow-100 text-yellow-800"
+                            : entry.rank === 2
+                              ? "bg-gray-100 text-gray-800"
+                              : entry.rank === 3
+                                ? "bg-orange-100 text-orange-800"
+                                : "bg-muted"
+                            }`}
                         >
                           {entry.rank}
                         </span>

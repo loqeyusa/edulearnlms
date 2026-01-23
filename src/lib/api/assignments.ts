@@ -4,12 +4,18 @@ export interface Assignment {
   id: string;
   lessonId: string;
   courseId: string;
+  courseTitle?: string;
+  lessonTitle?: string;
   title: string;
   instructions: string;
   maxPoints: number;
   dueDate: string;
   allowResubmission: boolean;
   createdAt: string;
+  status?: "NOT_STARTED" | "DRAFT" | "SUBMITTED" | "GRADED";
+  submissionId?: string;
+  score?: number;
+  submittedAt?: string;
 }
 
 export interface AssignmentSubmission {
@@ -20,13 +26,18 @@ export interface AssignmentSubmission {
   fileUrls?: string[];
   status: "DRAFT" | "SUBMITTED" | "GRADED";
   submittedAt?: string;
-  score?: number;
+  score?: number; // Alias for grade
+  grade?: number; // Actual property from backend
   feedback?: string;
   gradedAt?: string;
   gradedBy?: string;
+  createdAt: string;
 }
 
 export const assignmentsApi = {
+  getMyAssignments: () =>
+    api.get<{ assignments: Assignment[] }>(`/assignments/student/my-assignments`),
+
   getAssignment: (id: string) =>
     api.get<Assignment>(`/assignments/${id}`),
 

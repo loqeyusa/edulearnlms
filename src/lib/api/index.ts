@@ -10,6 +10,7 @@ export { assignmentsApi } from "./assignments";
 export { storageApi } from "./storage";
 export { instructorApi } from "./instructor";
 export { adminApi } from "./admin";
+export { enrollmentApi } from "./enrollment";
 export type { ApiError, ApiResponse, PaginationParams, PaginatedResponse } from "./types";
 export type { CourseProgress, MyCoursesProgressResponse, CourseProgressDetail } from "./progress";
 export type { Course, CourseHierarchy, Module, Lesson, LessonContent, LessonDetail } from "./courses";

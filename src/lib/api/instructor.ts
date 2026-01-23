@@ -48,6 +48,7 @@ export interface InstructorLesson {
   moduleId: string;
   title: string;
   description?: string;
+  lessonType: "TEXT" | "VIDEO" | "MIXED";
   orderIndex: number;
   isPublished: boolean;
   createdAt: string;
@@ -56,6 +57,7 @@ export interface InstructorLesson {
 export interface CreateLessonRequest {
   title: string;
   description?: string;
+  lessonType: "TEXT" | "VIDEO" | "MIXED";
   orderIndex: number;
 }
 
@@ -73,6 +75,7 @@ export interface LessonContentVersion {
   contentData: Record<string, unknown>;
   version: number;
   isActive: boolean;
+  isPublished: boolean;
   createdAt: string;
 }
 
@@ -87,7 +90,7 @@ export interface InstructorQuiz {
   lessonId?: string;
   title: string;
   description?: string;
-  quizType: "PRACTICE" | "GRADED";
+  quizType: "NORMAL" | "LEADERBOARD";
   timeLimitSeconds: number;
   maxAttempts: number;
   passThreshold: number;
@@ -101,7 +104,7 @@ export interface CreateQuizRequest {
   lessonId?: string;
   title: string;
   description?: string;
-  quizType?: "PRACTICE" | "GRADED";
+  quizType?: "NORMAL" | "LEADERBOARD";
   timeLimitSeconds?: number;
   maxAttempts?: number;
   passThreshold?: number;
@@ -110,7 +113,7 @@ export interface CreateQuizRequest {
 export interface UpdateQuizRequest {
   title?: string;
   description?: string;
-  quizType?: "PRACTICE" | "GRADED";
+  quizType?: "NORMAL" | "LEADERBOARD";
   timeLimitSeconds?: number;
   maxAttempts?: number;
   passThreshold?: number;
@@ -139,6 +142,7 @@ export interface CreateQuestionRequest {
 
 export interface UpdateQuestionRequest {
   questionText?: string;
+  questionType?: "MCQ" | "MULTI_SELECT";
   options?: string[];
   correctAnswer?: string | string[];
   points?: number;
@@ -153,9 +157,24 @@ export interface InstructorAssignment {
   maxPoints: number;
   dueDate?: string;
   allowResubmission: boolean;
+  isPublished: boolean;
   createdAt: string;
   submissionCount?: number;
   pendingCount?: number;
+  lesson?: {
+    id: string;
+    title: string;
+    orderIndex: number;
+    module?: {
+      id: string;
+      title: string;
+      course?: {
+        id: string;
+        title: string;
+      };
+    };
+  };
+  submissions?: AssignmentSubmission[];
 }
 
 export interface CreateAssignmentRequest {
@@ -178,7 +197,8 @@ export interface AssignmentSubmission {
   textContent?: string;
   fileUrls?: string[];
   status: "SUBMITTED" | "GRADED" | "RESUBMITTED";
-  score?: number;
+  score?: number; // Alias for grade
+  grade?: number; // Actual property from backend
   feedback?: string;
   submittedAt: string;
   gradedAt?: string;
@@ -301,7 +321,7 @@ export interface AIGeneration {
 
 export const instructorApi = {
   getMyCourses: () =>
-    api.get<{ courses: InstructorCourse[] }>("/courses"),
+    api.get<{ data: InstructorCourse[] }>("/courses"),
 
   createCourse: (data: CreateCourseRequest) =>
     api.post<InstructorCourse>("/courses", data),
@@ -312,11 +332,14 @@ export const instructorApi = {
   updateCourse: (id: string, data: UpdateCourseRequest) =>
     api.put<InstructorCourse>(`/courses/${id}`, data),
 
+  deleteCourse: (id: string) =>
+    api.delete(`/courses/${id}`),
+
   publishCourse: (id: string) =>
     api.post(`/courses/${id}/publish`),
 
   getModules: (courseId: string) =>
-    api.get<{ modules: InstructorModule[] }>(`/courses/${courseId}/modules`),
+    api.get<{ data: InstructorModule[] }>(`/courses/${courseId}/modules`),
 
   createModule: (courseId: string, data: CreateModuleRequest) =>
     api.post<InstructorModule>(`/courses/${courseId}/modules`, data),
@@ -328,7 +351,7 @@ export const instructorApi = {
     api.delete(`/courses/${courseId}/modules/${moduleId}`),
 
   getLessons: (moduleId: string) =>
-    api.get<{ lessons: InstructorLesson[] }>(`/modules/${moduleId}/lessons`),
+    api.get<{ data: InstructorLesson[] }>(`/modules/${moduleId}/lessons`),
 
   createLesson: (moduleId: string, data: CreateLessonRequest) =>
     api.post<InstructorLesson>(`/modules/${moduleId}/lessons`, data),
@@ -345,8 +368,11 @@ export const instructorApi = {
   createContent: (lessonId: string, data: CreateContentRequest) =>
     api.post<LessonContentVersion>(`/lessons/${lessonId}/contents`, data),
 
-  activateContent: (contentId: string) =>
-    api.post(`/lessons/contents/${contentId}/activate`),
+  activateContent: (lessonId: string, contentId: string) =>
+    api.post(`/lessons/${lessonId}/contents/${contentId}/publish`),
+
+  deleteContent: (lessonId: string, contentId: string) =>
+    api.delete(`/lessons/${lessonId}/contents/${contentId}`),
 
   getQuizzesByCourse: (courseId: string) =>
     api.get<{ quizzes: InstructorQuiz[] }>(`/quizzes/course/${courseId}`),
@@ -359,6 +385,9 @@ export const instructorApi = {
 
   updateQuiz: (id: string, data: UpdateQuizRequest) =>
     api.put<InstructorQuiz>(`/quizzes/${id}`, data),
+
+  deleteQuiz: (id: string) =>
+    api.delete(`/quizzes/${id}`),
 
   publishQuiz: (id: string) =>
     api.post(`/quizzes/${id}/publish`),
@@ -378,8 +407,25 @@ export const instructorApi = {
   getAssignmentsByLesson: (lessonId: string) =>
     api.get<{ assignments: InstructorAssignment[] }>(`/lessons/${lessonId}/assignments`),
 
+  getMyAssignments: (courseId?: string) =>
+    api.get<{ data: InstructorAssignment[] }>(
+      `/assignments/my/assignments${courseId ? `?courseId=${courseId}` : ""}`
+    ),
+
+  getCoursesWithAssignments: () =>
+    api.get<{ data: Array<{ id: string; title: string }> }>("/assignments/my/courses"),
+
   createAssignment: (data: CreateAssignmentRequest) =>
     api.post<InstructorAssignment>("/assignments", data),
+
+  updateAssignment: (id: string, data: Partial<CreateAssignmentRequest>) =>
+    api.put<{ data: InstructorAssignment }>(`/assignments/${id}`, data),
+
+  deleteAssignment: (id: string) =>
+    api.delete(`/assignments/${id}`),
+
+  publishAssignment: (id: string) =>
+    api.post<{ data: InstructorAssignment }>(`/assignments/${id}/publish`),
 
   getAssignment: (id: string) =>
     api.get<InstructorAssignment>(`/assignments/${id}`),
@@ -431,4 +477,13 @@ export const instructorApi = {
 
   getAIUsage: () =>
     api.get<AIUsageResponse>("/ai-tools/usage"),
+
+  getProfile: () =>
+    api.get<{ data: { email: string; firstName: string; lastName: string; bio: string; profilePictureUrl: string | null; phoneNumber: string; location: string; expertise: string; qualifications: string } }>("/auth/profile"),
+
+  updateProfile: (data: { firstName: string; lastName: string; bio: string; phoneNumber?: string; location?: string; expertise?: string; qualifications?: string }) =>
+    api.patch("/auth/profile", data),
+
+  changePassword: (data: { currentPassword: string; newPassword: string }) =>
+    api.post("/auth/change-password", data),
 };

@@ -7,12 +7,20 @@ import {
   BookOpen,
   Plus,
   Search,
-  MoreVertical,
   Loader2,
   Users,
   Edit,
   Eye,
+  Trash2,
+  ChevronDown,
+  ChevronRight,
+  Grid3x3,
+  List,
+  Calendar,
+  MoreHorizontal,
+  Copy,
   Archive,
+  FileText,
 } from "lucide-react";
 import {
   Card,
@@ -24,9 +32,26 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { instructorApi } from "@/lib/api/instructor";
-import type { InstructorCourse } from "@/lib/api/instructor";
+import type { InstructorCourse, InstructorModule } from "@/lib/api/instructor";
 import { toast } from "@/lib/toast";
+
+type ViewMode = "grid" | "list";
+type SortBy = "recent" | "title" | "students";
 
 export default function InstructorCoursesPage() {
   const router = useRouter();
@@ -36,6 +61,10 @@ export default function InstructorCoursesPage() {
   const [search, setSearch] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newCourseTitle, setNewCourseTitle] = useState("");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [sortBy, setSortBy] = useState<SortBy>("recent");
+  const [expandedCourses, setExpandedCourses] = useState<Set<string>>(new Set());
+  const [courseModules, setCourseModules] = useState<Record<string, InstructorModule[]>>({});
 
   useEffect(() => {
     fetchCourses();
@@ -44,13 +73,37 @@ export default function InstructorCoursesPage() {
   const fetchCourses = async () => {
     try {
       const res = await instructorApi.getMyCourses();
-      setCourses(res.data.courses || []);
+      const coursesData = (res.data as any).data || res.data.courses || [];
+      setCourses(coursesData);
     } catch (error) {
       console.error("Failed to fetch courses:", error);
       toast.error("Failed to load courses");
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchCourseModules = async (courseId: string) => {
+    if (courseModules[courseId]) return; // Already loaded
+
+    try {
+      const res = await instructorApi.getModules(courseId);
+      const modulesData = (res.data as any).data || res.data.modules || [];
+      setCourseModules((prev) => ({ ...prev, [courseId]: modulesData }));
+    } catch (error) {
+      console.error("Failed to fetch modules:", error);
+    }
+  };
+
+  const toggleCourseExpand = async (courseId: string) => {
+    const newExpanded = new Set(expandedCourses);
+    if (newExpanded.has(courseId)) {
+      newExpanded.delete(courseId);
+    } else {
+      newExpanded.add(courseId);
+      await fetchCourseModules(courseId);
+    }
+    setExpandedCourses(newExpanded);
   };
 
   const handleCreateCourse = async () => {
@@ -62,9 +115,8 @@ export default function InstructorCoursesPage() {
     setCreating(true);
     try {
       const res = await instructorApi.createCourse({ title: newCourseTitle });
-      console.log("Create course response:", res.data);
-      const courseData = res.data as { id?: string; course?: { id: string } };
-      const courseId = courseData.id || courseData.course?.id;
+      const responseData = res.data as any;
+      const courseId = responseData.data?.id || responseData.id;
       if (!courseId) {
         throw new Error("No course ID in response");
       }
@@ -80,7 +132,52 @@ export default function InstructorCoursesPage() {
     }
   };
 
-  const filteredCourses = courses.filter((course) =>
+  const handleDeleteCourse = async (courseId: string, title: string) => {
+    if (!confirm(`Are you sure you want to delete "${title}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      await instructorApi.deleteCourse(courseId);
+      toast.success("Course deleted");
+      fetchCourses();
+    } catch (error) {
+      toast.error("Failed to delete course");
+    }
+  };
+
+  const handleDuplicateCourse = async (courseId: string) => {
+    try {
+      toast.error("Duplicate functionality coming soon");
+      // TODO: Implement duplicate
+    } catch (error) {
+      toast.error("Failed to duplicate course");
+    }
+  };
+
+  const handleArchiveCourse = async (courseId: string) => {
+    try {
+      await instructorApi.updateCourse(courseId, { status: "ARCHIVED" });
+      toast.success("Course archived");
+      fetchCourses();
+    } catch (error) {
+      toast.error("Failed to archive course");
+    }
+  };
+
+  const sortedCourses = [...courses].sort((a, b) => {
+    switch (sortBy) {
+      case "title":
+        return a.title.localeCompare(b.title);
+      case "students":
+        return (b.enrollmentCount || 0) - (a.enrollmentCount || 0);
+      case "recent":
+      default:
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
+  });
+
+  const filteredCourses = sortedCourses.filter((course) =>
     course.title.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -95,6 +192,14 @@ export default function InstructorCoursesPage() {
       default:
         return null;
     }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
   };
 
   if (loading) {
@@ -158,14 +263,48 @@ export default function InstructorCoursesPage() {
         </Card>
       )}
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="Search courses..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9"
-        />
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search courses..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        <div className="flex gap-2">
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="recent">Most Recent</SelectItem>
+              <SelectItem value="title">Title A-Z</SelectItem>
+              <SelectItem value="students">Most Students</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <div className="flex border rounded-md">
+            <Button
+              variant={viewMode === "grid" ? "default" : "ghost"}
+              size="icon"
+              className="rounded-r-none"
+              onClick={() => setViewMode("grid")}
+            >
+              <Grid3x3 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === "list" ? "default" : "ghost"}
+              size="icon"
+              className="rounded-l-none"
+              onClick={() => setViewMode("list")}
+            >
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       </div>
 
       {filteredCourses.length === 0 ? (
@@ -186,7 +325,7 @@ export default function InstructorCoursesPage() {
             )}
           </CardContent>
         </Card>
-      ) : (
+      ) : viewMode === "grid" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCourses.map((course) => (
             <Card key={course.id} className="hover:shadow-md transition-shadow">
@@ -195,7 +334,37 @@ export default function InstructorCoursesPage() {
                   <CardTitle className="text-lg line-clamp-2">
                     {course.title}
                   </CardTitle>
-                  {getStatusBadge(course.status)}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => router.push(`/instructor/courses/${course.id}`)}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        Edit Course
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleDuplicateCourse(course.id)}>
+                        <Copy className="mr-2 h-4 w-4" />
+                        Duplicate
+                      </DropdownMenuItem>
+                      {course.status !== "ARCHIVED" && (
+                        <DropdownMenuItem onClick={() => handleArchiveCourse(course.id)}>
+                          <Archive className="mr-2 h-4 w-4" />
+                          Archive
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() => handleDeleteCourse(course.id, course.title)}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
                 {course.description && (
                   <CardDescription className="line-clamp-2">
@@ -204,6 +373,14 @@ export default function InstructorCoursesPage() {
                 )}
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  {getStatusBadge(course.status)}
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Calendar className="h-3 w-3" />
+                    {formatDate(course.createdAt)}
+                  </div>
+                </div>
+
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Users className="h-4 w-4" />
@@ -211,22 +388,114 @@ export default function InstructorCoursesPage() {
                   </div>
                 </div>
 
-                <div className="flex gap-2">
-                  <Link href={`/instructor/courses/${course.id}`} className="flex-1">
-                    <Button variant="outline" className="w-full">
-                      <Edit className="mr-2 h-4 w-4" />
-                      Edit
-                    </Button>
-                  </Link>
-                  {course.status === "PUBLISHED" && (
-                    <Button variant="ghost" size="icon">
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
+                <Link href={`/instructor/courses/${course.id}`} className="block">
+                  <Button variant="outline" className="w-full">
+                    <Edit className="mr-2 h-4 w-4" />
+                    Manage Course
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
           ))}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filteredCourses.map((course) => {
+            const isExpanded = expandedCourses.has(course.id);
+            const modules = courseModules[course.id] || [];
+
+            return (
+              <Card key={course.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-4">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0"
+                      onClick={() => toggleCourseExpand(course.id)}
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" />
+                      )}
+                    </Button>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-semibold truncate">{course.title}</h3>
+                        {getStatusBadge(course.status)}
+                      </div>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {formatDate(course.createdAt)}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Users className="h-3 w-3" />
+                          {course.enrollmentCount || 0} students
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Link href={`/instructor/courses/${course.id}`}>
+                        <Button variant="outline" size="sm">
+                          <Edit className="mr-2 h-4 w-4" />
+                          Edit
+                        </Button>
+                      </Link>
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleDuplicateCourse(course.id)}>
+                            <Copy className="mr-2 h-4 w-4" />
+                            Duplicate
+                          </DropdownMenuItem>
+                          {course.status !== "ARCHIVED" && (
+                            <DropdownMenuItem onClick={() => handleArchiveCourse(course.id)}>
+                              <Archive className="mr-2 h-4 w-4" />
+                              Archive
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="text-destructive"
+                            onClick={() => handleDeleteCourse(course.id, course.title)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="mt-4 ml-12 space-y-2 border-l-2 border-muted pl-4">
+                      {modules.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No modules yet</p>
+                      ) : (
+                        modules.map((module, idx) => (
+                          <div key={module.id} className="flex items-center gap-2 text-sm">
+                            <FileText className="h-4 w-4 text-muted-foreground" />
+                            <span>
+                              Module {idx + 1}: {module.title}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

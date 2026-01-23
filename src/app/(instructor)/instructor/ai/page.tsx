@@ -58,10 +58,10 @@ export default function InstructorAIToolsPage() {
       try {
         const [coursesRes, usageRes] = await Promise.all([
           instructorApi.getMyCourses(),
-          instructorApi.getAIUsage().catch(() => ({ data: null })),
+          instructorApi.getAIUsage().catch(() => null),
         ]);
-        setCourses(coursesRes.data.courses || []);
-        setUsage(usageRes.data);
+        setCourses(coursesRes.data.data || []);
+        setUsage(usageRes?.data || null);
       } catch (error) {
         console.error("Failed to fetch data:", error);
       } finally {
