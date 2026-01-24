@@ -21,6 +21,7 @@ import {
   Copy,
   Archive,
   FileText,
+  MessageSquare,
 } from "lucide-react";
 import {
   Card,
@@ -48,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { instructorApi } from "@/lib/api/instructor";
 import type { InstructorCourse, InstructorModule } from "@/lib/api/instructor";
+import { messagesApi } from "@/lib/api/messages";
 import { toast } from "@/lib/toast";
 
 type ViewMode = "grid" | "list";
@@ -73,7 +75,7 @@ export default function InstructorCoursesPage() {
   const fetchCourses = async () => {
     try {
       const res = await instructorApi.getMyCourses();
-      const coursesData = (res.data as any).data || res.data.courses || [];
+      const coursesData = (res.data as any).data || (res.data as any).courses || [];
       setCourses(coursesData);
     } catch (error) {
       console.error("Failed to fetch courses:", error);
@@ -88,7 +90,7 @@ export default function InstructorCoursesPage() {
 
     try {
       const res = await instructorApi.getModules(courseId);
-      const modulesData = (res.data as any).data || res.data.modules || [];
+      const modulesData = (res.data as any).data || (res.data as any).modules || [];
       setCourseModules((prev) => ({ ...prev, [courseId]: modulesData }));
     } catch (error) {
       console.error("Failed to fetch modules:", error);
@@ -162,6 +164,17 @@ export default function InstructorCoursesPage() {
       fetchCourses();
     } catch (error) {
       toast.error("Failed to archive course");
+    }
+  };
+
+  const handleCreateGroup = async (courseId: string) => {
+    try {
+      await messagesApi.createGroup(courseId);
+      toast.success("Course group created");
+      router.push("/instructor/messages");
+    } catch (error) {
+      console.error("Failed to create group:", error);
+      toast.error("Failed to create group");
     }
   };
 
@@ -355,6 +368,10 @@ export default function InstructorCoursesPage() {
                           Archive
                         </DropdownMenuItem>
                       )}
+                      <DropdownMenuItem onClick={() => handleCreateGroup(course.id)}>
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Create Group Chat
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         className="text-destructive"
@@ -463,6 +480,10 @@ export default function InstructorCoursesPage() {
                               Archive
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuItem onClick={() => handleCreateGroup(course.id)}>
+                            <MessageSquare className="mr-2 h-4 w-4" />
+                            Create Group Chat
+                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-destructive"

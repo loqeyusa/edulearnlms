@@ -34,9 +34,27 @@ export interface AssignmentSubmission {
   createdAt: string;
 }
 
+export interface AssignmentGrade {
+  id: string;
+  assignmentId: string;
+  title: string;
+  maxPoints: number;
+  score: number;
+  percentage: number;
+  courseTitle: string;
+  courseId: string;
+  lessonTitle: string;
+  submittedAt: string;
+  gradedAt: string;
+  feedback?: string;
+}
+
 export const assignmentsApi = {
   getMyAssignments: () =>
     api.get<{ assignments: Assignment[] }>(`/assignments/student/my-assignments`),
+
+  getMyGrades: () =>
+    api.get<{ grades: AssignmentGrade[] }>(`/assignments/student/my-grades`),
 
   getAssignment: (id: string) =>
     api.get<Assignment>(`/assignments/${id}`),

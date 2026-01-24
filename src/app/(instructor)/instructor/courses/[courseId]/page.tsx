@@ -39,6 +39,8 @@ import type {
   InstructorLesson,
 } from "@/lib/api/instructor";
 import { toast } from "@/lib/toast";
+import { messagesApi, CourseGroup } from "@/lib/api/messages";
+import { MessageCircle, Users } from "lucide-react";
 
 interface ModuleWithLessons extends InstructorModule {
   lessons: InstructorLesson[];
@@ -65,6 +67,11 @@ export default function CourseBuilderPage() {
 
   const [addingLessonTo, setAddingLessonTo] = useState<string | null>(null);
   const [newLessonTitle, setNewLessonTitle] = useState("");
+
+  const [courseGroup, setCourseGroup] = useState<CourseGroup | null>(null);
+  const [loadingGroup, setLoadingGroup] = useState(false);
+  const [creatingGroup, setCreatingGroup] = useState(false);
+  const [deletingGroup, setDeletingGroup] = useState(false);
 
   const fetchCourse = useCallback(async () => {
     try {

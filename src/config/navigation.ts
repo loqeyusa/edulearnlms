@@ -73,6 +73,12 @@ const instructorNavigation: NavSection[] = [
     ],
   },
   {
+    title: "Communication",
+    items: [
+      { label: "Messages", href: "/instructor/messages", icon: MessageSquare },
+    ],
+  },
+  {
     title: "Account",
     items: [
       { label: "Settings", href: "/instructor/settings", icon: Settings },

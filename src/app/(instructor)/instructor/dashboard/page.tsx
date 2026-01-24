@@ -7,7 +7,6 @@ import {
   FileText,
   ClipboardCheck,
   Video,
-  TrendingUp,
   Users,
   Loader2,
   ArrowRight,

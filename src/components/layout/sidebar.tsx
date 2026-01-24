@@ -1,11 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GraduationCap, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "@/config/navigation";
+import { messagesApi } from "@/lib/api/messages";
+import { messagesSocket } from "@/lib/socket/messages-socket";
+import { useAuth } from "@/contexts/auth-context";
 
 interface SidebarProps {
   navigation: NavSection[];
@@ -15,6 +20,62 @@ interface SidebarProps {
 
 export function Sidebar({ navigation, isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const { isAuthenticated, accessToken } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (isAuthenticated && accessToken) {
+      // Fetch initial count
+      const fetchUnread = async () => {
+        try {
+          const res = await messagesApi.getUnreadCount();
+          setUnreadCount(res.data.data.unreadCount);
+        } catch (error) {
+          console.error("Failed to fetch unread count", error);
+        }
+      };
+
+      // Initial fetch
+      fetchUnread();
+
+      // Connect socket if not connected (MessagesSocket handles deduplication)
+      const socket = messagesSocket.connect(accessToken);
+
+      // Listen for socket events to update unread count
+      if (socket) {
+        const handleNewMessage = (data: any) => {
+          console.log("Sidebar: Received new message event", data);
+          fetchUnread();
+        };
+
+        const handleRead = (data: any) => {
+          console.log("Sidebar: Received read event", data);
+          fetchUnread();
+        };
+
+        const handleConnect = () => {
+          console.log("Sidebar: Reconnected, refreshing unread count");
+          fetchUnread();
+        };
+
+        socket.on("message:group", handleNewMessage);
+        socket.on("message:conversation", handleNewMessage);
+        socket.on("message:read", handleRead);
+
+        // Ensure we refresh on reconnection in case we missed events while disconnected
+        socket.on("connect", handleConnect);
+        socket.on("reconnect", handleConnect);
+
+        return () => {
+          socket.off("message:group", handleNewMessage);
+          socket.off("message:conversation", handleNewMessage);
+          socket.off("message:read", handleRead);
+          socket.off("connect", handleConnect);
+          socket.off("reconnect", handleConnect);
+        };
+      }
+    }
+  }, [isAuthenticated, accessToken]);
 
   return (
     <>
@@ -62,7 +123,7 @@ export function Sidebar({ navigation, isOpen, onClose }: SidebarProps) {
                     (item.href !== "/" &&
                       pathname.startsWith(item.href) &&
                       item.href.split("/").length ===
-                        pathname.split("/").length);
+                      pathname.split("/").length);
                   const Icon = item.icon;
 
                   return (
@@ -78,7 +139,15 @@ export function Sidebar({ navigation, isOpen, onClose }: SidebarProps) {
                         )}
                       >
                         <Icon className="h-4 w-4" />
-                        {item.label}
+                        <span className="flex-1">{item.label}</span>
+                        {item.label === "Messages" && unreadCount > 0 && (
+                          <Badge
+                            variant="destructive"
+                            className="h-5 w-5 rounded-full p-0 flex items-center justify-center text-[10px]"
+                          >
+                            {unreadCount > 9 ? "9+" : unreadCount}
+                          </Badge>
+                        )}
                       </Link>
                     </li>
                   );

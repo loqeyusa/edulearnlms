@@ -82,7 +82,7 @@ export default function StudentQuizzesPage() {
     // Check enrollment if courseId exists
     if (quiz.courseId) {
       const isEnrolled = await enrollmentApi.checkEnrollment(quiz.courseId);
-      
+
       if (!isEnrolled) {
         const courseTitle = await enrollmentApi.getCourseTitle(quiz.courseId);
         toast({
@@ -126,7 +126,7 @@ export default function StudentQuizzesPage() {
 
   const renderQuizCard = (quiz: Quiz) => {
     const isMaxedOut = quiz.attemptsUsed >= quiz.maxAttempts;
-    
+
     return (
       <Card key={quiz.id} className={isMaxedOut ? "opacity-60" : ""}>
         <CardHeader className="pb-2">
@@ -162,15 +162,15 @@ export default function StudentQuizzesPage() {
               </div>
             )}
             <Badge variant="outline">
-              {quiz.quizType === "GRADED" ? "Graded" : 
-               quiz.quizType === "LEADERBOARD" ? "Leaderboard" : 
-               quiz.quizType === "PRACTICE" ? "Practice" : "Normal"}
+              {quiz.quizType === "GRADED" ? "Graded" :
+                quiz.quizType === "LEADERBOARD" ? "Leaderboard" :
+                  quiz.quizType === "PRACTICE" ? "Practice" : "Normal"}
             </Badge>
           </div>
           <div className="flex gap-2">
             {!isMaxedOut ? (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 onClick={() => handleQuizClick(quiz)}
               >

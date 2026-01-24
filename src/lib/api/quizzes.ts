@@ -63,9 +63,26 @@ export interface LeaderboardResponse {
   leaderboard: LeaderboardEntry[];
 }
 
+export interface QuizGrade {
+  id: string;
+  quizId: string;
+  attemptId: string;
+  title: string;
+  courseTitle: string;
+  courseId: string;
+  quizType: "PRACTICE" | "GRADED" | "NORMAL" | "LEADERBOARD";
+  score: number;
+  maxScore: number;
+  percentage: number;
+  completedAt: string;
+}
+
 export const quizzesApi = {
   getMyQuizzes: () =>
     api.get<{ quizzes: any[] }>(`/quizzes/my-quizzes`),
+
+  getMyGrades: () =>
+    api.get<{ grades: QuizGrade[] }>(`/quizzes/student/my-grades`),
 
   getByCourse: (courseId: string) =>
     api.get<{ quizzes: Quiz[] }>(`/quizzes/course/${courseId}`),
