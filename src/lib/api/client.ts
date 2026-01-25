@@ -168,8 +168,8 @@ export const api = {
   get: <T>(endpoint: string, params?: Record<string, unknown>) =>
     apiClient.get<T>(getApiUrl(endpoint), { params }),
 
-  post: <T>(endpoint: string, data?: unknown) =>
-    apiClient.post<T>(getApiUrl(endpoint), data),
+  post: <T>(endpoint: string, data?: unknown, config?: any) =>
+    apiClient.post<T>(getApiUrl(endpoint), data, config),
 
   put: <T>(endpoint: string, data?: unknown) =>
     apiClient.put<T>(getApiUrl(endpoint), data),

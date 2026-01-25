@@ -19,11 +19,15 @@ export interface LessonProgress {
 }
 
 export interface CourseProgressDetail {
-  courseId: string;
-  completionPercentage: number;
+  courseProgress: {
+    id: string;
+    courseId: string;
+    completionPercentage: number;
+    completedAt?: string;
+  } | null;
   completedLessons: number;
   totalLessons: number;
-  timeSpentSeconds: number;
+  lessonProgress: LessonProgress[];
 }
 
 export const progressApi = {
@@ -43,4 +47,7 @@ export const progressApi = {
 
   markLessonComplete: (lessonId: string) =>
     api.post(`/progress/lessons/${lessonId}/complete`),
+
+  enroll: (courseId: string) =>
+    api.post(`/progress/courses/${courseId}/enroll`),
 };

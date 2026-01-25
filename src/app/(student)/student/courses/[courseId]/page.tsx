@@ -13,6 +13,7 @@ import {
   FileText,
   Loader2,
   ArrowLeft,
+  Video,
 } from "lucide-react";
 import {
   Card,
@@ -25,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { coursesApi, progressApi } from "@/lib/api";
 import type { CourseHierarchy, Module } from "@/lib/api/courses";
 import type { CourseProgressDetail } from "@/lib/api/progress";
+import { toast } from "@/lib/toast";
 
 export default function CourseViewerPage() {
   const params = useParams();
@@ -38,6 +40,23 @@ export default function CourseViewerPage() {
     new Set()
   );
   const [loading, setLoading] = useState(true);
+  const [enrolling, setEnrolling] = useState(false);
+
+  const handleEnroll = async () => {
+    setEnrolling(true);
+    try {
+      await progressApi.enroll(courseId);
+      toast.success("Successfully enrolled!");
+      // Refresh data
+      const progressRes = await progressApi.getCourseProgress(courseId);
+      const progressData = (progressRes as any).data?.data || (progressRes as any).data;
+      setProgress(progressData);
+    } catch (error) {
+      toast.error("Failed to enroll");
+    } finally {
+      setEnrolling(false);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -134,7 +153,7 @@ export default function CourseViewerPage() {
         </div>
       </div>
 
-      {progress && progress.courseProgress && (
+      {progress && progress.courseProgress ? (
         <Card>
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
@@ -157,6 +176,25 @@ export default function CourseViewerPage() {
                 style={{ width: `${progress.courseProgress.completionPercentage || 0}%` }}
               />
             </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="bg-primary/5 border-primary/20">
+          <CardContent className="py-6 flex flex-col items-center text-center space-y-4">
+            <div>
+              <h3 className="font-semibold text-lg">Join this Course</h3>
+              <p className="text-muted-foreground">Enroll now to track your progress and access all materials.</p>
+            </div>
+            <Button size="lg" onClick={handleEnroll} disabled={enrolling}>
+              {enrolling ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Enrolling...
+                </>
+              ) : (
+                "Enroll Now"
+              )}
+            </Button>
           </CardContent>
         </Card>
       )}

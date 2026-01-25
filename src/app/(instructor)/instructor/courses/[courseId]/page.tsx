@@ -40,7 +40,26 @@ import type {
 } from "@/lib/api/instructor";
 import { toast } from "@/lib/toast";
 import { messagesApi, CourseGroup } from "@/lib/api/messages";
-import { MessageCircle, Users } from "lucide-react";
+import { MessageCircle, Users, Sparkles, Wand2, Check, Grip } from "lucide-react";
+import { aiToolsApi, GeneratedModule, GeneratedLesson, DifficultyLevel } from "@/lib/api/ai-tools";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface ModuleWithLessons extends InstructorModule {
   lessons: InstructorLesson[];
@@ -73,6 +92,19 @@ export default function CourseBuilderPage() {
   const [creatingGroup, setCreatingGroup] = useState(false);
   const [deletingGroup, setDeletingGroup] = useState(false);
 
+  // AI Generation State
+  const [showAIModal, setShowAIModal] = useState(false);
+  const [generatingAI, setGeneratingAI] = useState(false);
+  const [aiStep, setAiStep] = useState<"INPUT" | "PREVIEW">("INPUT");
+  const [aiFormData, setAiFormData] = useState({
+    title: "",
+    description: "",
+    audience: "",
+    difficulty: DifficultyLevel.MEDIUM,
+  });
+  const [generatedModules, setGeneratedModules] = useState<GeneratedModule[]>([]);
+  const [editingContent, setEditingContent] = useState<{ modIndex: number; lessonIndex: number; content: string } | null>(null);
+
   const fetchCourse = useCallback(async () => {
     try {
       const courseRes = await instructorApi.getCourse(courseId);
@@ -82,11 +114,11 @@ export default function CourseBuilderPage() {
       setCourseDescription(course.description || "");
 
       const modulesRes = await instructorApi.getModules(courseId);
-      const modulesData = (modulesRes.data as any).data || modulesRes.data.modules || [];
+      const modulesData = (modulesRes.data as any).data || [];
       const modulesWithLessons: ModuleWithLessons[] = await Promise.all(
         modulesData.map(async (mod: any) => {
           const lessonsRes = await instructorApi.getLessons(mod.id);
-          const lessonsData = (lessonsRes.data as any).data || lessonsRes.data.lessons || [];
+          const lessonsData = (lessonsRes.data as any).data || [];
           return {
             ...mod,
             lessons: lessonsData,
@@ -223,6 +255,108 @@ export default function CourseBuilderPage() {
     );
   };
 
+  const handleAIGenerate = async () => {
+    if (!aiFormData.title || !aiFormData.description) {
+      toast.error("Please fill in the title and description");
+      return;
+    }
+
+    setGeneratingAI(true);
+    try {
+      const res = await aiToolsApi.generateCourseContent({
+        title: aiFormData.title,
+        description: aiFormData.description,
+        targetAudience: aiFormData.audience,
+        difficulty: aiFormData.difficulty,
+      });
+      const data = (res.data as any).data || res.data; // Handle potential wrapper
+      setGeneratedModules(data.modules);
+      setAiStep("PREVIEW");
+      toast.success("Content generated successfully!");
+    } catch (error) {
+      console.error("AI Generation failed:", error);
+      toast.error("Failed to generate content. Please try again.");
+    } finally {
+      setGeneratingAI(false);
+    }
+  };
+
+  const handleApplyAIContent = async () => {
+    setGeneratingAI(true); // Reuse loading state
+    try {
+      // 1. Create all modules
+      for (const mod of generatedModules) {
+        // Create module
+        const modRes = await instructorApi.createModule(courseId, {
+          title: mod.title,
+          orderIndex: modules.length + (mod.order_index || 1), // Append to end
+        });
+        const modData = (modRes.data as any).data || modRes.data;
+
+        // 2. Create lessons for this module
+        for (const lesson of mod.lessons) {
+          const lessonRes = await instructorApi.createLesson(modData.id, {
+            title: lesson.title,
+            lessonType: lesson.lesson_type,
+            orderIndex: lesson.order_index,
+          });
+
+          // 3. Create content if exists
+          if (lesson.content) {
+            const lessonData = (lessonRes.data as any).data || lessonRes.data;
+            const contentRes = await instructorApi.createContent(lessonData.id, {
+              contentType: "TEXT",
+              contentData: { html: lesson.content }
+            });
+
+            // Auto publish content so it's visible
+            const contentData = (contentRes.data as any).data || contentRes.data;
+            if (contentData?.id) {
+              await instructorApi.activateContent(lessonData.id, contentData.id);
+            }
+          }
+        }
+      }
+
+      await fetchCourse(); // Refresh all data
+      setShowAIModal(false);
+      setAiStep("INPUT");
+      setGeneratedModules([]);
+      toast.success("AI Content added to course!");
+    } catch (error) {
+      console.error("Failed to apply AI content:", error);
+      toast.error("Failed to save generated content to course.");
+    } finally {
+      setGeneratingAI(false);
+    }
+  };
+
+  const removeGeneratedModule = (index: number) => {
+    const newMods = [...generatedModules];
+    newMods.splice(index, 1);
+    setGeneratedModules(newMods);
+  };
+
+  const removeGeneratedLesson = (modIndex: number, lessonIndex: number) => {
+    const newMods = [...generatedModules];
+    newMods[modIndex].lessons.splice(lessonIndex, 1);
+    setGeneratedModules(newMods);
+  };
+
+  const updateGeneratedModuleTitle = (index: number, newTitle: string) => {
+    const newMods = [...generatedModules];
+    newMods[index].title = newTitle;
+    setGeneratedModules(newMods);
+  };
+
+  const saveEditedContent = () => {
+    if (!editingContent) return;
+    const newMods = [...generatedModules];
+    newMods[editingContent.modIndex].lessons[editingContent.lessonIndex].content = editingContent.content;
+    setGeneratedModules(newMods);
+    setEditingContent(null);
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
@@ -358,6 +492,18 @@ export default function CourseBuilderPage() {
           >
             <Plus className="mr-2 h-4 w-4" />
             Add Module
+          </Button>
+          <Button
+            variant="default" // Gradient or distinct style would be nice
+            size="sm"
+            className="bg-purple-600 hover:bg-purple-700 text-white"
+            onClick={() => {
+              setAiFormData({ ...aiFormData, title: courseTitle, description: courseDescription });
+              setShowAIModal(true);
+            }}
+          >
+            <Sparkles className="mr-2 h-4 w-4" />
+            AI Generate Content
           </Button>
         </div>
 
@@ -511,6 +657,178 @@ export default function CourseBuilderPage() {
           </div>
         )}
       </div>
+      <Dialog open={showAIModal} onOpenChange={setShowAIModal}>
+        <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>
+              {aiStep === "INPUT" ? "Generate Course Content with AI" : "Review Generated Content"}
+            </DialogTitle>
+            <DialogDescription>
+              {aiStep === "INPUT"
+                ? "Provide details about what you want to cover, and AI will structure your course."
+                : "Review, edit, or remove items before adding them to your course."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {aiStep === "INPUT" ? (
+            <div className="space-y-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="ai-title">Topic / Title</Label>
+                <Input
+                  id="ai-title"
+                  value={aiFormData.title}
+                  onChange={(e) => setAiFormData({ ...aiFormData, title: e.target.value })}
+                  placeholder="e.g. Introduction to Python Programming"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="ai-desc">Detailed Description</Label>
+                <Textarea
+                  id="ai-desc"
+                  value={aiFormData.description}
+                  onChange={(e) => setAiFormData({ ...aiFormData, description: e.target.value })}
+                  placeholder="What topics should be covered? Be specific."
+                  rows={4}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label>Target Audience</Label>
+                  <Input
+                    value={aiFormData.audience}
+                    onChange={(e) => setAiFormData({ ...aiFormData, audience: e.target.value })}
+                    placeholder="e.g. High school students, Beginners"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label>Difficulty</Label>
+                  <Select
+                    value={aiFormData.difficulty}
+                    onValueChange={(val) => setAiFormData({ ...aiFormData, difficulty: val as DifficultyLevel })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={DifficultyLevel.EASY}>Beginner</SelectItem>
+                      <SelectItem value={DifficultyLevel.MEDIUM}>Intermediate</SelectItem>
+                      <SelectItem value={DifficultyLevel.HARD}>Advanced</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <ScrollArea className="h-[60vh] pr-4 -mr-4">
+              <div className="space-y-4 py-4">
+                {generatedModules.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No content generated. Try adjusting your prompt.
+                  </div>
+                ) : (
+                  generatedModules.map((mod, i) => (
+                    <Card key={i} className="border-dashed">
+                      <CardHeader className="py-3 bg-muted/30">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="h-6 w-6 rounded-full flex items-center justify-center p-0">
+                            {i + 1}
+                          </Badge>
+                          <Input
+                            value={mod.title}
+                            onChange={(e) => updateGeneratedModuleTitle(i, e.target.value)}
+                            className="h-8 font-medium bg-transparent border-transparent hover:border-input focus:border-input"
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="ml-auto text-muted-foreground hover:text-destructive"
+                            onClick={() => removeGeneratedModule(i)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="py-2 pl-4">
+                        <div className="space-y-1 ml-6 border-l pl-4 py-2">
+                          {mod.lessons.map((lesson, j) => (
+                            <div key={j} className="flex items-center gap-2 text-sm group">
+                              <div className="w-1 h-1 rounded-full bg-muted-foreground" />
+                              <span className="flex-1">{lesson.title}</span>
+                              <Badge variant="secondary" className="text-[10px] h-5">
+                                {lesson.lesson_type}
+                              </Badge>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => removeGeneratedLesson(i, j)}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => setEditingContent({ modIndex: i, lessonIndex: j, content: lesson.content || "" })}
+                              >
+                                <FileText className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+            </ScrollArea>
+          )}
+
+          <DialogFooter className="gap-2 mt-4 pt-4 border-t">
+            {aiStep === "PREVIEW" && (
+              <Button variant="outline" onClick={() => setAiStep("INPUT")}>
+                Back to Settings
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => setShowAIModal(false)}>
+              Cancel
+            </Button>
+            {aiStep === "INPUT" ? (
+              <Button onClick={handleAIGenerate} disabled={generatingAI} className="bg-purple-600 hover:bg-purple-700 text-white">
+                {generatingAI ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                Generate Content
+              </Button>
+            ) : (
+              <Button onClick={handleApplyAIContent} disabled={generatingAI || generatedModules.length === 0}>
+                {generatingAI ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+                Add to Course
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!editingContent} onOpenChange={(open) => !open && setEditingContent(null)}>
+        <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Edit Lesson Content</DialogTitle>
+            <DialogDescription>
+              Edit the AI generated content for this lesson.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 py-4">
+            <Textarea
+              value={editingContent?.content || ""}
+              onChange={(e) => setEditingContent(prev => prev ? { ...prev, content: e.target.value } : null)}
+              className="h-full resize-none font-mono"
+              placeholder="# Lesson Content..."
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingContent(null)}>Cancel</Button>
+            <Button onClick={saveEditedContent}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

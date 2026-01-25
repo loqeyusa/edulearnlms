@@ -35,7 +35,7 @@ export default function InstructorDashboardPage() {
     const fetchData = async () => {
       try {
         const coursesRes = await instructorApi.getMyCourses().catch(() => ({ data: { data: [] } }));
-        const coursesList = (coursesRes.data as any).data || coursesRes.data.courses || [];
+        const coursesList = (coursesRes.data as any).data || [];
         setCourses(coursesList);
 
         const allQuizzes: InstructorQuiz[] = [];
@@ -280,7 +280,7 @@ export default function InstructorDashboardPage() {
                   <div>
                     <p className="font-medium">{session.title}</p>
                     <p className="text-sm text-muted-foreground">
-                      {new Date(session.scheduledStart).toLocaleString()}
+                      {new Date(session.startAt).toLocaleString()}
                     </p>
                   </div>
                   <Badge

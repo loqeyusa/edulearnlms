@@ -46,10 +46,17 @@ export default function StudentDashboard() {
             notificationsApi.getUnreadCount().catch(() => ({ data: { unreadCount: 0 } })),
           ]);
 
-        setCourses(progressRes.data.courses || []);
-        setSessions(sessionsRes.data.sessions || []);
-        setNotifications(notificationsRes.data.notifications || []);
-        setUnreadCount(unreadRes.data.unreadCount || 0);
+        const progressData = (progressRes.data as any).data || progressRes.data;
+        setCourses(progressData.courses || []);
+
+        const sessionsData = (sessionsRes.data as any).data || sessionsRes.data;
+        setSessions(sessionsData.sessions || []);
+
+        const notificationsData = (notificationsRes.data as any).data || notificationsRes.data;
+        setNotifications(notificationsData.notifications || []);
+
+        const unreadData = (unreadRes.data as any).data || unreadRes.data;
+        setUnreadCount(unreadData.unreadCount || 0);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
       } finally {
@@ -72,9 +79,9 @@ export default function StudentDashboard() {
   const averageProgress =
     courses.length > 0
       ? Math.round(
-          courses.reduce((acc, c) => acc + c.completionPercentage, 0) /
-            courses.length
-        )
+        courses.reduce((acc, c) => acc + c.completionPercentage, 0) /
+        courses.length
+      )
       : 0;
 
   if (loading) {
@@ -228,7 +235,7 @@ export default function StudentDashboard() {
                       <p className="font-medium truncate">{session.title}</p>
                       <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                         <Calendar className="h-3 w-3" />
-                        {formatDate(session.scheduledStart)}
+                        {session.startAt ? formatDate(session.startAt) : "TBD"}
                       </div>
                     </div>
                     {session.status === "LIVE" && (
