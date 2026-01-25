@@ -8,6 +8,7 @@ export interface LiveSession {
   description?: string;
   scheduledStart: string;
   scheduledEnd?: string;
+  startAt?: string;
   status: "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
   channelName?: string;
   agoraToken?: string;
@@ -67,5 +68,6 @@ export const liveSessionsApi = {
     api.get<{ attendance: AttendanceRecord[] }>(`/live-sessions/${id}/attendance`),
 
   getRecording: (id: string) =>
-    api.get<SessionRecording>(`/live-sessions/${id}/recording`),
+    api.get<{ recordingUrl?: string }>(`/live-sessions/${id}/recording`),
 };
+

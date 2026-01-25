@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { format } from "date-fns";
+import { useAgora } from "@/hooks/use-agora";
 import {
   ArrowLeft,
   Video,
@@ -17,6 +18,8 @@ import {
   Loader2,
   Radio,
   AlertCircle,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import {
   Card,
@@ -31,41 +34,135 @@ import { liveSessionsApi } from "@/lib/api";
 import type { LiveSession, SessionRecording } from "@/lib/api/live-sessions";
 import { toast } from "@/lib/toast";
 
-interface AgoraState {
-  joined: boolean;
-  videoEnabled: boolean;
-  audioEnabled: boolean;
-  remoteUsers: number[];
-}
+const MediaPlayer = ({
+  videoTrack,
+  audioTrack,
+  playerName
+}: {
+  videoTrack: any;
+  audioTrack: any;
+  playerName: string
+}) => {
+  const container = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!container.current) return;
+    videoTrack?.play(container.current);
+    return () => {
+      videoTrack?.stop();
+    };
+  }, [videoTrack]);
+
+  useEffect(() => {
+    audioTrack?.play();
+    return () => {
+      audioTrack?.stop();
+    };
+  }, [audioTrack]);
+
+  const toggleFullscreen = () => {
+    if (!container.current) return;
+    if (!document.fullscreenElement) {
+      container.current.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+      });
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  };
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    return () => document.removeEventListener("fullscreenchange", handleFsChange);
+  }, []);
+
+  return (
+    <div ref={container} className="relative h-full w-full bg-slate-900 rounded-lg overflow-hidden group">
+      <div className="absolute inset-0 z-0" /> {/* Video plays here */}
+
+      {/* Overlay */}
+      <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Button variant="secondary" size="icon" className="h-8 w-8 bg-black/50 text-white hover:bg-black/70" onClick={toggleFullscreen}>
+          {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+        </Button>
+      </div>
+
+      <div className="absolute bottom-2 left-2 z-10 bg-black/60 text-white px-2 py-1 rounded text-sm pointer-events-none">
+        {playerName}
+      </div>
+    </div>
+  );
+};
 
 export default function LiveSessionDetailPage() {
   const params = useParams();
   const router = useRouter();
   const sessionId = params.sessionId as string;
 
+  const {
+    localAudioTrack,
+    localVideoTrack,
+    joinState,
+    leaveChannel,
+    joinChannel,
+    remoteUsers,
+  } = useAgora();
+
   const [session, setSession] = useState<LiveSession | null>(null);
   const [recording, setRecording] = useState<SessionRecording | null>(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
-  const [leaving, setLeaving] = useState(false);
 
-  const [agoraState, setAgoraState] = useState<AgoraState>({
-    joined: false,
-    videoEnabled: true,
-    audioEnabled: true,
-    remoteUsers: [],
-  });
+  const [isMicOn, setIsMicOn] = useState(true);
+  const [isCameraOn, setIsCameraOn] = useState(true);
 
-  const agoraClientRef = useRef<any>(null);
-  const localTracksRef = useRef<any>({ videoTrack: null, audioTrack: null });
-  const localVideoRef = useRef<HTMLDivElement>(null);
-  const remoteVideoRef = useRef<HTMLDivElement>(null);
+  const [participantsMap, setParticipantsMap] = useState<Record<string, string>>({});
+
+  const fetchAttendance = useCallback(async () => {
+    if (!sessionId) return;
+    try {
+      // Assuming getAttendance is added to liveSessionsApi
+      const res = await liveSessionsApi.getAttendance(sessionId);
+      const records = res.data.attendance || [];
+      const map: Record<string, string> = {};
+      records.forEach(r => {
+        map[r.userId] = r.fullName;
+      });
+      setParticipantsMap(prev => ({ ...prev, ...map }));
+    } catch (e) {
+      console.error("Failed to fetch attendance names", e);
+    }
+  }, [sessionId]);
+
+  // Poll attendance when Live
+  useEffect(() => {
+    if (session?.status === "LIVE" || joinState) {
+      const interval = setInterval(fetchAttendance, 10000); // 10s poll
+      return () => clearInterval(interval);
+    }
+  }, [session?.status, joinState, fetchAttendance]);
+
+  // Fetch when remote users change
+  useEffect(() => {
+    if (remoteUsers.length > 0) {
+      fetchAttendance();
+    }
+  }, [remoteUsers.length, fetchAttendance]);
 
   useEffect(() => {
     const fetchSession = async () => {
       try {
         const res = await liveSessionsApi.getSession(sessionId);
         setSession(res.data);
+
+        // Initial attendance fetch to populate names
+        fetchAttendance();
 
         if (res.data.status === "ENDED") {
           try {
@@ -84,79 +181,16 @@ export default function LiveSessionDetailPage() {
     };
 
     fetchSession();
-  }, [sessionId]);
-
-  const initAgora = useCallback(async () => {
-    if (typeof window === "undefined") return null;
-    const AgoraRTC = (await import("agora-rtc-sdk-ng")).default;
-    return AgoraRTC;
-  }, []);
+  }, [sessionId, fetchAttendance]);
 
   const joinSession = async () => {
     if (!session) return;
-
     setJoining(true);
     try {
       const joinRes = await liveSessionsApi.join(sessionId);
       const { agoraToken, channelName, uid } = joinRes.data;
 
-      const AgoraRTC = await initAgora();
-      if (!AgoraRTC) {
-        toast.error("Failed to load video SDK");
-        setJoining(false);
-        return;
-      }
-
-      const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
-      agoraClientRef.current = client;
-
-      client.on("user-published", async (user: any, mediaType: string) => {
-        await client.subscribe(user, mediaType);
-        if (mediaType === "video" && remoteVideoRef.current) {
-          user.videoTrack?.play(remoteVideoRef.current);
-        }
-        if (mediaType === "audio") {
-          user.audioTrack?.play();
-        }
-        setAgoraState((prev) => ({
-          ...prev,
-          remoteUsers: [...prev.remoteUsers, user.uid],
-        }));
-      });
-
-      client.on("user-unpublished", (user: any) => {
-        setAgoraState((prev) => ({
-          ...prev,
-          remoteUsers: prev.remoteUsers.filter((id) => id !== user.uid),
-        }));
-      });
-
-      client.on("user-left", (user: any) => {
-        setAgoraState((prev) => ({
-          ...prev,
-          remoteUsers: prev.remoteUsers.filter((id) => id !== user.uid),
-        }));
-      });
-
-      const appId = process.env.NEXT_PUBLIC_AGORA_APP_ID || "";
-      await client.join(appId, channelName, agoraToken, uid);
-
-      const [audioTrack, videoTrack] = await AgoraRTC.createMicrophoneAndCameraTracks();
-      localTracksRef.current = { audioTrack, videoTrack };
-
-      if (localVideoRef.current) {
-        videoTrack.play(localVideoRef.current);
-      }
-
-      await client.publish([audioTrack, videoTrack]);
-
-      setAgoraState((prev) => ({
-        ...prev,
-        joined: true,
-        videoEnabled: true,
-        audioEnabled: true,
-      }));
-
+      await joinChannel(channelName, agoraToken, uid, 'BROADCASTER');
       toast.success("Joined session successfully!");
     } catch (error: any) {
       console.error("Failed to join session:", error);
@@ -170,64 +204,24 @@ export default function LiveSessionDetailPage() {
     }
   };
 
-  const leaveSession = async () => {
-    setLeaving(true);
-    try {
-      if (localTracksRef.current.audioTrack) {
-        localTracksRef.current.audioTrack.close();
-      }
-      if (localTracksRef.current.videoTrack) {
-        localTracksRef.current.videoTrack.close();
-      }
+  const handleLeaveSession = async () => {
+    await leaveChannel();
+    router.push('/student/live-sessions');
+  };
 
-      if (agoraClientRef.current) {
-        await agoraClientRef.current.leave();
-      }
-
-      await liveSessionsApi.leave(sessionId);
-
-      setAgoraState({
-        joined: false,
-        videoEnabled: true,
-        audioEnabled: true,
-        remoteUsers: [],
-      });
-
-      toast.success("Left session");
-    } catch (error) {
-      console.error("Failed to leave session:", error);
-    } finally {
-      setLeaving(false);
+  const toggleMic = () => {
+    if (localAudioTrack) {
+      localAudioTrack.setEnabled(!isMicOn);
+      setIsMicOn(!isMicOn);
     }
   };
 
-  const toggleVideo = async () => {
-    if (localTracksRef.current.videoTrack) {
-      await localTracksRef.current.videoTrack.setEnabled(!agoraState.videoEnabled);
-      setAgoraState((prev) => ({ ...prev, videoEnabled: !prev.videoEnabled }));
+  const toggleCamera = () => {
+    if (localVideoTrack) {
+      localVideoTrack.setEnabled(!isCameraOn);
+      setIsCameraOn(!isCameraOn);
     }
   };
-
-  const toggleAudio = async () => {
-    if (localTracksRef.current.audioTrack) {
-      await localTracksRef.current.audioTrack.setEnabled(!agoraState.audioEnabled);
-      setAgoraState((prev) => ({ ...prev, audioEnabled: !prev.audioEnabled }));
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (localTracksRef.current.audioTrack) {
-        localTracksRef.current.audioTrack.close();
-      }
-      if (localTracksRef.current.videoTrack) {
-        localTracksRef.current.videoTrack.close();
-      }
-      if (agoraClientRef.current) {
-        agoraClientRef.current.leave();
-      }
-    };
-  }, []);
 
   if (loading) {
     return (
@@ -279,7 +273,7 @@ export default function LiveSessionDetailPage() {
               <div className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
                 <span>
-                  {format(new Date(session.scheduledStart), "MMM d, yyyy 'at' h:mm a")}
+                  {format(new Date(session.startAt || session.scheduledStart), "MMM d, yyyy 'at' h:mm a")}
                 </span>
               </div>
               {session.instructor && (
@@ -350,12 +344,12 @@ export default function LiveSessionDetailPage() {
               <div className="flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
                 <span>
-                  {format(new Date(session.scheduledStart), "EEEE, MMM d, yyyy")}
+                  {format(new Date(session.startAt || session.scheduledStart), "EEEE, MMM d, yyyy")}
                 </span>
               </div>
               <div className="flex items-center gap-1">
                 <Clock className="h-4 w-4" />
-                <span>{format(new Date(session.scheduledStart), "h:mm a")}</span>
+                <span>{format(new Date(session.startAt || session.scheduledStart), "h:mm a")}</span>
               </div>
               {session.instructor && (
                 <div className="flex items-center gap-1">
@@ -400,7 +394,7 @@ export default function LiveSessionDetailPage() {
         )}
       </div>
 
-      {!agoraState.joined ? (
+      {!joinState ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 space-y-6">
             <div className="rounded-full bg-red-100 p-6 dark:bg-red-900/20">
@@ -409,8 +403,7 @@ export default function LiveSessionDetailPage() {
             <div className="text-center space-y-2">
               <h2 className="text-xl font-semibold">Ready to Join?</h2>
               <p className="text-muted-foreground max-w-md">
-                You&apos;ll need to allow camera and microphone access to participate
-                in this live session.
+                You&apos;ll be joining as a participant. Your camera and microphone will be enabled by default.
               </p>
             </div>
             <Button
@@ -435,71 +428,55 @@ export default function LiveSessionDetailPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="md:col-span-2">
-              <div
-                ref={remoteVideoRef}
-                className="aspect-video rounded-lg bg-black flex items-center justify-center"
-              >
-                {agoraState.remoteUsers.length === 0 && (
-                  <p className="text-white/50">Waiting for instructor...</p>
-                )}
-              </div>
-            </div>
-            <div>
-              <div
-                ref={localVideoRef}
-                className="aspect-video rounded-lg bg-gray-900"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-[400px]">
+            <div className="relative rounded-lg overflow-hidden border bg-black">
+              <MediaPlayer
+                videoTrack={localVideoTrack}
+                audioTrack={localAudioTrack}
+                playerName="You"
               />
-              <p className="text-center text-sm text-muted-foreground mt-2">
-                You
-              </p>
             </div>
+            {remoteUsers.map(user => (
+              <div key={user.uid} className="relative rounded-lg overflow-hidden border bg-black">
+                <MediaPlayer
+                  videoTrack={user.videoTrack}
+                  audioTrack={user.audioTrack}
+                  playerName={participantsMap[String(user.uid)] || `Student ${user.uid}`}
+                />
+              </div>
+            ))}
           </div>
 
           <div className="flex items-center justify-center gap-4">
             <Button
-              variant={agoraState.videoEnabled ? "outline" : "destructive"}
+              variant={isCameraOn ? "outline" : "destructive"}
               size="icon"
               className="h-12 w-12 rounded-full"
-              onClick={toggleVideo}
+              onClick={toggleCamera}
             >
-              {agoraState.videoEnabled ? (
-                <Video className="h-5 w-5" />
-              ) : (
-                <VideoOff className="h-5 w-5" />
-              )}
+              {isCameraOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
             </Button>
             <Button
-              variant={agoraState.audioEnabled ? "outline" : "destructive"}
+              variant={isMicOn ? "outline" : "destructive"}
               size="icon"
               className="h-12 w-12 rounded-full"
-              onClick={toggleAudio}
+              onClick={toggleMic}
             >
-              {agoraState.audioEnabled ? (
-                <Mic className="h-5 w-5" />
-              ) : (
-                <MicOff className="h-5 w-5" />
-              )}
+              {isMicOn ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
             </Button>
             <Button
               variant="destructive"
               size="icon"
               className="h-12 w-12 rounded-full"
-              onClick={leaveSession}
-              disabled={leaving}
+              onClick={handleLeaveSession}
             >
-              {leaving ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <PhoneOff className="h-5 w-5" />
-              )}
+              <PhoneOff className="h-5 w-5" />
             </Button>
           </div>
 
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
             <Users className="h-4 w-4" />
-            <span>{agoraState.remoteUsers.length + 1} participants</span>
+            <span>{remoteUsers.length + 1} participants</span>
           </div>
         </div>
       )}

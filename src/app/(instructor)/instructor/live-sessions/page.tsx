@@ -49,7 +49,7 @@ export default function InstructorLiveSessionsPage() {
           instructorApi.getMyCourses(),
         ]);
         setSessions(sessionsRes.data.sessions || []);
-        setCourses(coursesRes.data.courses || []);
+        setCourses(coursesRes.data.data || []);
       } catch (error) {
         console.error("Failed to fetch sessions:", error);
         toast.error("Failed to load sessions");
@@ -73,7 +73,7 @@ export default function InstructorLiveSessionsPage() {
         courseId: selectedCourseId,
         title: newSessionTitle,
         description: newSessionDescription || undefined,
-        scheduledStart: new Date(scheduledStart).toISOString(),
+        startAt: new Date(scheduledStart).toISOString(),
       });
       setSessions([...sessions, res.data]);
       setShowCreateModal(false);
@@ -172,7 +172,7 @@ export default function InstructorLiveSessionsPage() {
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Calendar className="h-4 w-4" />
-            {new Date(session.scheduledStart).toLocaleString()}
+            {new Date(session.startAt).toLocaleString()}
           </div>
           {session.attendanceCount !== undefined && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -257,11 +257,13 @@ export default function InstructorLiveSessionsPage() {
               onChange={(e) => setSelectedCourseId(e.target.value)}
             >
               <option value="">Select a course</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.title}
-                </option>
-              ))}
+              {courses
+                .filter(course => course.status === 'PUBLISHED')
+                .map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.title}
+                  </option>
+                ))}
             </select>
             <Input
               placeholder="Session title"

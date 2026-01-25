@@ -312,6 +312,13 @@ export default function CourseBuilderPage() {
               )}
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => router.push(`/instructor/courses/${courseId}/live-sessions`)}
+              >
+                <Video className="mr-2 h-4 w-4" />
+                Live Sessions
+              </Button>
               <Badge
                 className={
                   course.status === "PUBLISHED"

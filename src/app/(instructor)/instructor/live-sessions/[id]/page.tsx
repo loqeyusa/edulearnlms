@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useAgora } from "@/hooks/use-agora";
 import {
   ArrowLeft,
   Video,
   Users,
   Calendar,
-  Clock,
   Play,
   Square,
   Loader2,
   Download,
   Link as LinkIcon,
+  Mic,
+  MicOff,
+  Video as VideoIcon,
+  VideoOff,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import {
   Card,
@@ -37,10 +43,85 @@ interface AttendanceRecord {
   durationMinutes: number;
 }
 
+const MediaPlayer = ({
+  videoTrack,
+  audioTrack,
+  playerName
+}: {
+  videoTrack: any;
+  audioTrack: any;
+  playerName: string
+}) => {
+  const container = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!container.current) return;
+    videoTrack?.play(container.current);
+    return () => {
+      videoTrack?.stop();
+    };
+  }, [videoTrack]);
+
+  useEffect(() => {
+    audioTrack?.play();
+    return () => {
+      audioTrack?.stop();
+    };
+  }, [audioTrack]);
+
+  const toggleFullscreen = () => {
+    if (!container.current) return;
+    if (!document.fullscreenElement) {
+      container.current.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+      });
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  };
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    return () => document.removeEventListener("fullscreenchange", handleFsChange);
+  }, []);
+
+  return (
+    <div ref={container} className="relative h-full w-full bg-slate-900 rounded-lg overflow-hidden group">
+      <div className="absolute inset-0 z-0" /> {/* Video plays here */}
+
+      {/* Overlay */}
+      <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Button variant="secondary" size="icon" className="h-8 w-8 bg-black/50 text-white hover:bg-black/70" onClick={toggleFullscreen}>
+          {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+        </Button>
+      </div>
+
+      <div className="absolute bottom-2 left-2 z-10 bg-black/60 text-white px-2 py-1 rounded text-sm pointer-events-none">
+        {playerName}
+      </div>
+    </div>
+  );
+};
+
 export default function InstructorSessionDetailPage() {
   const params = useParams();
   const router = useRouter();
   const sessionId = params.id as string;
+
+  const {
+    localAudioTrack,
+    localVideoTrack,
+    joinState,
+    leaveChannel,
+    joinChannel,
+    remoteUsers,
+  } = useAgora();
 
   const [session, setSession] = useState<InstructorLiveSession | null>(null);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
@@ -50,15 +131,74 @@ export default function InstructorSessionDetailPage() {
 
   const [recordingUrl, setRecordingUrl] = useState("");
   const [savingRecording, setSavingRecording] = useState(false);
+  const [isMicOn, setIsMicOn] = useState(true);
+  const [isCameraOn, setIsCameraOn] = useState(true);
+
+  const [currentUserId, setCurrentUserId] = useState("");
+  const [participantsMap, setParticipantsMap] = useState<Record<string, string>>({});
+
+  const fetchAttendance = useCallback(async () => {
+    try {
+      const res = await instructorApi.getSessionAttendance(sessionId);
+      const records = res.data.attendance || [];
+      setAttendance(records);
+
+      // Update participants map
+      const map: Record<string, string> = {};
+      records.forEach(r => {
+        map[r.userId] = r.fullName;
+      });
+      // Also fetch profile to ensure we have current user (instructor) name if not in attendance yet
+      setParticipantsMap(prev => ({ ...prev, ...map }));
+    } catch (e) {
+      console.error("Failed to fetch attendance", e);
+    }
+  }, [sessionId]);
+
+  // Poll attendance when Live
+  useEffect(() => {
+    if (session?.status === "LIVE") {
+      const interval = setInterval(fetchAttendance, 10000); // 10s poll
+      return () => clearInterval(interval);
+    }
+  }, [session?.status, fetchAttendance]);
+
+  // Also fetch attendance when remote users change (new joiner)
+  useEffect(() => {
+    if (remoteUsers.length > 0) {
+      fetchAttendance();
+    }
+  }, [remoteUsers.length, fetchAttendance]);
+
 
   const fetchData = useCallback(async () => {
     try {
-      const [sessionRes, attendanceRes] = await Promise.all([
+      const [sessionRes, attendanceRes, profileRes] = await Promise.all([
         instructorApi.getSession(sessionId),
         instructorApi.getSessionAttendance(sessionId).catch(() => ({ data: { attendance: [] } })),
+        instructorApi.getProfile().catch(() => ({ data: { id: "", firstName: "Instructor", lastName: "" } })),
       ]);
       setSession(sessionRes.data);
-      setAttendance(attendanceRes.data.attendance || []);
+      const att = attendanceRes.data.attendance || [];
+      setAttendance(att);
+
+      const pData = profileRes.data as any;
+      if (pData.id) {
+        setCurrentUserId(pData.id);
+        // Pre-fill instructor name in map
+        setParticipantsMap(prev => ({
+          ...prev,
+          [pData.id]: `${pData.firstName} ${pData.lastName}`.trim() || "Instructor"
+        }));
+      }
+
+      // Populate map from initial attendance
+      const map: Record<string, string> = {};
+      att.forEach(r => {
+        map[r.userId] = r.fullName;
+      });
+      setParticipantsMap(prev => ({ ...prev, ...map }));
+
 
       if (sessionRes.data.status === "ENDED") {
         const recordingRes = await instructorApi.getRecording(sessionId).catch(() => ({ data: {} }));
@@ -79,11 +219,29 @@ export default function InstructorSessionDetailPage() {
     fetchData();
   }, [fetchData]);
 
+  const joinSession = async (currentSession: InstructorLiveSession) => {
+    try {
+      const res = await instructorApi.getToken(currentSession.id);
+      const { token, uid, channelName } = res.data;
+
+      if (uid) setCurrentUserId(uid);
+
+      await joinChannel(channelName, token, uid, 'BROADCASTER');
+      // Trigger a fresh attendance fetch after joining
+      fetchAttendance();
+    } catch (error) {
+      console.error("Failed to join channel:", error);
+      toast.error("Failed to join video channel");
+    }
+  }
+
   const handleStartSession = async () => {
+    if (!session) return;
     setActionLoading(true);
     try {
       await instructorApi.startSession(sessionId);
       setSession((prev) => (prev ? { ...prev, status: "LIVE" } : prev));
+      await joinSession(session);
       toast.success("Session started!");
     } catch (error) {
       toast.error("Failed to start session");
@@ -96,12 +254,27 @@ export default function InstructorSessionDetailPage() {
     setActionLoading(true);
     try {
       await instructorApi.endSession(sessionId);
+      await leaveChannel();
       setSession((prev) => (prev ? { ...prev, status: "ENDED" } : prev));
       toast.success("Session ended");
     } catch (error) {
       toast.error("Failed to end session");
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleToggleMic = () => {
+    if (localAudioTrack) {
+      localAudioTrack.setEnabled(!isMicOn);
+      setIsMicOn(!isMicOn);
+    }
+  };
+
+  const handleToggleCamera = () => {
+    if (localVideoTrack) {
+      localVideoTrack.setEnabled(!isCameraOn);
+      setIsCameraOn(!isCameraOn);
     }
   };
 
@@ -163,6 +336,16 @@ export default function InstructorSessionDetailPage() {
           Back
         </Button>
         <div className="flex items-center gap-2">
+          {joinState && (
+            <div className="flex items-center gap-2 mr-4">
+              <Button variant={isMicOn ? "secondary" : "destructive"} size="icon" onClick={handleToggleMic}>
+                {isMicOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+              </Button>
+              <Button variant={isCameraOn ? "secondary" : "destructive"} size="icon" onClick={handleToggleCamera}>
+                {isCameraOn ? <VideoIcon className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+              </Button>
+            </div>
+          )}
           <Badge
             className={
               session.status === "LIVE"
@@ -187,6 +370,28 @@ export default function InstructorSessionDetailPage() {
         )}
       </div>
 
+      {joinState && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-[400px]">
+          <div className="relative rounded-lg overflow-hidden border bg-black">
+            <MediaPlayer
+              videoTrack={localVideoTrack}
+              audioTrack={localAudioTrack}
+              playerName="You (Instructor)"
+            />
+          </div>
+          {remoteUsers.map(user => (
+            <div key={user.uid} className="relative rounded-lg overflow-hidden border bg-black">
+              <MediaPlayer
+                videoTrack={user.videoTrack}
+                audioTrack={user.audioTrack}
+                playerName={participantsMap[String(user.uid)] || `Student ${user.uid}`}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Stats Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="pt-4">
@@ -195,7 +400,7 @@ export default function InstructorSessionDetailPage() {
               <span className="text-sm">Scheduled</span>
             </div>
             <p className="mt-1 font-medium">
-              {new Date(session.scheduledStart).toLocaleString()}
+              {new Date(session.startAt).toLocaleString()}
             </p>
           </CardContent>
         </Card>
@@ -257,6 +462,12 @@ export default function InstructorSessionDetailPage() {
 
       {session.status === "LIVE" && (
         <div className="flex gap-2">
+          {!joinState && (
+            <Button onClick={() => joinSession(session)} disabled={actionLoading}>
+              <Video className="mr-2 h-4 w-4" />
+              Join Video Room
+            </Button>
+          )}
           <Button variant="destructive" onClick={handleEndSession} disabled={actionLoading}>
             {actionLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

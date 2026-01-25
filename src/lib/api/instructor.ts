@@ -233,7 +233,7 @@ export interface InstructorLiveSession {
   title: string;
   description?: string;
   status: "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
-  scheduledStart: string;
+  startAt: string;
   actualStart?: string;
   actualEnd?: string;
   attendanceCount?: number;
@@ -243,7 +243,7 @@ export interface CreateLiveSessionRequest {
   courseId: string;
   title: string;
   description?: string;
-  scheduledStart: string;
+  startAt: string;
 }
 
 export interface GenerateNotesRequest {
@@ -463,6 +463,9 @@ export const instructorApi = {
   getSession: (id: string) =>
     api.get<InstructorLiveSession>(`/live-sessions/${id}`),
 
+  getToken: (id: string) =>
+    api.get<{ token: string; channelName: string; uid: string }>(`/live-sessions/${id}/token`),
+
   setRecording: (id: string, data: { recordingUrl: string; resourceId?: string; sid?: string }) =>
     api.post(`/live-sessions/${id}/recording`, data),
 
@@ -479,7 +482,7 @@ export const instructorApi = {
     api.get<AIUsageResponse>("/ai-tools/usage"),
 
   getProfile: () =>
-    api.get<{ data: { email: string; firstName: string; lastName: string; bio: string; profilePictureUrl: string | null; phoneNumber: string; location: string; expertise: string; qualifications: string } }>("/auth/profile"),
+    api.get<{ data: { id: string; email: string; firstName: string; lastName: string; bio: string; profilePictureUrl: string | null; phoneNumber: string; location: string; expertise: string; qualifications: string } }>("/auth/profile"),
 
   updateProfile: (data: { firstName: string; lastName: string; bio: string; phoneNumber?: string; location?: string; expertise?: string; qualifications?: string }) =>
     api.patch("/auth/profile", data),

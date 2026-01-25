@@ -162,7 +162,16 @@ export default function CourseViewerPage() {
       )}
 
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Course Content</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold">Course Content</h2>
+          <Button
+            variant="outline"
+            onClick={() => router.push(`/student/courses/${courseId}/live-sessions`)}
+          >
+            <Video className="mr-2 h-4 w-4" />
+            Live Sessions
+          </Button>
+        </div>
 
         {!course.modules || course.modules.length === 0 ? (
           <Card>
