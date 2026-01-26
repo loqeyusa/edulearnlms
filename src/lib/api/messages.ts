@@ -40,6 +40,13 @@ export interface CreateConversationDto {
     instructorId: string;
 }
 
+export interface Instructor {
+    id: string;
+    fullName: string;
+    email: string;
+    courseTitle: string;
+}
+
 // ==================== API CLIENT ====================
 
 export const messagesApi = {

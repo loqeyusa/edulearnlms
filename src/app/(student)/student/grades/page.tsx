@@ -263,7 +263,7 @@ export default function StudentGradesPage() {
                         <div className="flex items-center gap-1">
                           <Award className="h-4 w-4 text-muted-foreground" />
                           <span className={getGradeColor(grade.percentage)}>
-                            {grade.score}/{grade.maxScore} points
+                            {grade.score}/{grade.type === 'assignment' ? (grade as any).maxPoints : (grade as any).maxScore} points
                           </span>
                         </div>
                         <div className="flex items-center gap-1 text-muted-foreground">

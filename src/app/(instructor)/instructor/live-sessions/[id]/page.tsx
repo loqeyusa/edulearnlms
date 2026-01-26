@@ -201,7 +201,7 @@ export default function InstructorSessionDetailPage() {
 
 
       if (sessionRes.data.status === "ENDED") {
-        const recordingRes = await instructorApi.getRecording(sessionId).catch(() => ({ data: {} }));
+        const recordingRes = await instructorApi.getRecording(sessionId).catch(() => ({ data: {} as { recordingUrl?: string } }));
         setRecording(recordingRes.data);
         if (recordingRes.data?.recordingUrl) {
           setRecordingUrl(recordingRes.data.recordingUrl);

@@ -130,7 +130,7 @@ export default function LessonViewerPage() {
   console.log('Lesson data:', lesson);
   console.log('Lesson contents:', lesson.contents);
 
-  const Icon = getLessonIcon(lesson.type || lesson.lessonType);
+  const Icon = getLessonIcon(lesson.type);
 
   return (
     <div className="space-y-6">
@@ -164,7 +164,7 @@ export default function LessonViewerPage() {
               .sort((a, b) => a.orderIndex - b.orderIndex)
               .map((content) => {
                 // Extract actual content from either content or contentData.html
-                const htmlContent = content.content || content.contentData?.html || '';
+                const htmlContent = content.content || (content as any).contentData?.html || '';
                 console.log('Rendering content:', content.contentType, htmlContent);
 
                 return (

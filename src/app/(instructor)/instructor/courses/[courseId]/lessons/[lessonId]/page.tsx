@@ -23,7 +23,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -254,6 +254,20 @@ export default function LessonContentPage() {
         }
     };
 
+    interface VideoContentData {
+        url?: string;
+        title?: string;
+        embedUrl?: string;
+        provider?: string;
+    }
+
+    interface FileContentData {
+        url?: string;
+        name?: string;
+        type?: string;
+        size?: number;
+    }
+
     const renderPreview = () => {
         const publishedContent = contents.find(c => c.isPublished);
         if (!publishedContent) {
@@ -273,37 +287,40 @@ export default function LessonContentPage() {
                 />
             );
         } else if (publishedContent.contentType === "VIDEO") {
-            const data = publishedContent.contentData;
+            const data = publishedContent.contentData as VideoContentData;
             return (
                 <div className="space-y-4">
-                    {data.title && <h2 className="text-2xl font-bold">{data.title as string}</h2>}
+                    {data.title ? <h2 className="text-2xl font-bold">{data.title}</h2> : null}
                     <div className="aspect-video rounded-lg overflow-hidden border">
-                        {(data.url as string).includes("youtube") ? (
+                        {data.url && data.url.includes("youtube") ? (
                             <iframe
-                                src={data.embedUrl as string}
+                                src={data.embedUrl}
                                 className="w-full h-full"
                                 allowFullScreen
                             />
                         ) : (
-                            <video src={data.url as string} controls className="w-full h-full" />
+                            <video src={data.url} controls className="w-full h-full" />
                         )}
                     </div>
                 </div>
             );
         } else if (publishedContent.contentType === "FILE") {
-            const data = publishedContent.contentData;
+            const data = publishedContent.contentData as FileContentData;
             return (
                 <div className="flex flex-col items-center justify-center py-12 space-y-4">
                     <FileText className="h-16 w-16 text-primary" />
                     <div className="text-center">
-                        <p className="font-medium text-lg">{data.name as string}</p>
-                        {data.type && <p className="text-sm text-muted-foreground">{data.type as string}</p>}
+                        <p className="font-medium text-lg">{data.name}</p>
+                        {data.type ? <p className="text-sm text-muted-foreground">{data.type}</p> : null}
                     </div>
-                    <Button asChild>
-                        <a href={data.url as string} target="_blank" rel="noopener noreferrer">
-                            Download File
-                        </a>
-                    </Button>
+                    <a
+                        href={data.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonVariants({ variant: "default" })}
+                    >
+                        Download File
+                    </a>
                 </div>
             );
         }

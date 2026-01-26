@@ -51,7 +51,7 @@ export default function BrowseCoursesPage() {
             try {
                 const res = await coursesApi.getCourses({ status: "PUBLISHED" });
                 // Backend returns { data: [...courses], pagination: {...} }
-                const courseList = (res.data.data || []) as EnhancedCourse[];
+                const courseList = (res.data.courses || []) as EnhancedCourse[];
                 setCourses(courseList);
                 setFilteredCourses(courseList);
             } catch (error) {

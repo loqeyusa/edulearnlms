@@ -254,7 +254,7 @@ export default function StudentQuizzesPage() {
         <QuizInstructionsModal
           open={showInstructions}
           onOpenChange={setShowInstructions}
-          quiz={selectedQuiz}
+          quiz={selectedQuiz as any}
           onBeginQuiz={handleBeginQuiz}
         />
       )}

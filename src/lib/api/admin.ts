@@ -150,8 +150,8 @@ export const adminApi = {
   updateCourseStatus: (courseId: string, data: { status: string; reason?: string }) =>
     api.put<{ message: string }>(`/admin/courses/${courseId}/status`, data),
 
-  deleteCourse: (courseId: string) =>
-    api.delete(`/admin/courses/${courseId}`),
+  deleteCourse: (courseId: string, data?: { reason: string }) =>
+    api.delete(`/admin/courses/${courseId}`, data),
 
   getQuizStatistics: () => api.get<QuizStatistics>("/admin/quizzes/statistics"),
 
@@ -186,9 +186,9 @@ export const adminApi = {
     api.get<{ logs: AuditLog[]; pagination: Pagination }>("/admin/audit-logs", params),
 
   getPendingInstructors: () =>
-    api.get<{ users: PendingInstructor[]; pagination: Pagination }>("/admin/users", { 
-      role: "INSTRUCTOR", 
-      status: "PENDING_ENROLLMENT" 
+    api.get<{ users: PendingInstructor[]; pagination: Pagination }>("/admin/users", {
+      role: "INSTRUCTOR",
+      status: "PENDING_ENROLLMENT"
     }),
 
   enrollInstructor: (instructorId: string, status: "ACTIVE" | "SUSPENDED", reason: string) =>

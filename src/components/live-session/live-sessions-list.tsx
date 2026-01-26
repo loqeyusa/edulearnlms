@@ -56,8 +56,8 @@ export function LiveSessionsList({ courseId, role, onJoinSession }: LiveSessions
 
     const fetchSessions = async () => {
         try {
-            const response = await api.get(`/live-sessions/course/${courseId}`);
-            setSessions(response.data);
+            const response = await api.get<{ sessions: LiveSession[] }>(`/live-sessions/course/${courseId}`);
+            setSessions(response.data.sessions);
         } catch (error) {
             console.error('Failed to fetch sessions', error);
             toast({

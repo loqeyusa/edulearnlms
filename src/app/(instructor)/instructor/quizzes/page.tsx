@@ -70,7 +70,7 @@ export default function InstructorQuizzesPage() {
       try {
         const coursesRes = await instructorApi.getMyCourses();
         console.log("Courses response for quiz:", coursesRes.data);
-        const coursesList = (coursesRes.data as any).data || coursesRes.data.courses || [];
+        const coursesList = coursesRes.data.data || [];
         setCourses(coursesList);
 
         const allQuizzes: InstructorQuiz[] = [];

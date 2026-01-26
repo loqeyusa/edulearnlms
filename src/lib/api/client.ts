@@ -177,7 +177,8 @@ export const api = {
   patch: <T>(endpoint: string, data?: unknown) =>
     apiClient.patch<T>(getApiUrl(endpoint), data),
 
-  delete: <T>(endpoint: string) => apiClient.delete<T>(getApiUrl(endpoint)),
+  delete: <T>(endpoint: string, data?: unknown) =>
+    apiClient.delete<T>(getApiUrl(endpoint), { data }),
 };
 
 export { apiClient, getStoredAuth, setStoredAuth, clearStoredAuth };

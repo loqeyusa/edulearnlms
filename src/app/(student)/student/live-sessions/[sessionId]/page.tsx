@@ -167,7 +167,7 @@ export default function LiveSessionDetailPage() {
         if (res.data.status === "ENDED") {
           try {
             const recRes = await liveSessionsApi.getRecording(sessionId);
-            setRecording(recRes.data);
+            setRecording(recRes.data as unknown as SessionRecording);
           } catch (e) {
             console.log("No recording available");
           }

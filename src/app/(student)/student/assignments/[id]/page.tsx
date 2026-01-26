@@ -67,17 +67,17 @@ export default function AssignmentSubmitPage() {
         ]);
 
         console.log('Assignment Response:', assignmentRes);
-        
+
         const assignmentData =
           (assignmentRes as any).data?.data ||
           (assignmentRes as any).data;
-        
+
         console.log('Extracted Assignment Data:', assignmentData);
-        
+
         if (!assignmentData) {
           throw new Error('No assignment data received from server');
         }
-        
+
         setAssignment(assignmentData);
 
         const submissionsData =
@@ -92,7 +92,7 @@ export default function AssignmentSubmitPage() {
           console.log('Latest Submission:', latestSubmission);
           console.log('Submission Status:', latestSubmission.status);
           console.log('Submission Grade:', latestSubmission.grade || latestSubmission.score);
-          
+
           setSubmission(latestSubmission);
           if (latestSubmission.textContent) {
             setTextContent(latestSubmission.textContent);
@@ -188,7 +188,7 @@ export default function AssignmentSubmitPage() {
       };
 
       console.log('Submitting assignment with data:', submissionData);
-      
+
       setUploadProgress(75);
       await assignmentsApi.submit(assignmentId, submissionData);
       setUploadProgress(100);
@@ -203,11 +203,11 @@ export default function AssignmentSubmitPage() {
     } catch (error: any) {
       console.error("Failed to submit assignment:", error);
       console.error("Error response:", error.response?.data);
-      
-      const errorMessage = error.response?.data?.message || 
-                          error.response?.data?.error || 
-                          "Failed to submit assignment. Please try again.";
-      
+
+      const errorMessage = error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Failed to submit assignment. Please try again.";
+
       toast({
         title: "Submission failed",
         description: errorMessage,
@@ -257,10 +257,10 @@ export default function AssignmentSubmitPage() {
   const isOverdue = dueDate && new Date() > dueDate;
   const isSubmitted = submission?.status === "SUBMITTED";
   // Check both status field and presence of grade/score for graded assignments
-  const isGraded = submission?.status === "GRADED" || 
-                   (submission && (submission.grade !== null && submission.grade !== undefined)) ||
-                   (submission && (submission.score !== null && submission.score !== undefined));
-  
+  const isGraded = submission?.status === "GRADED" ||
+    (submission && (submission.grade !== null && submission.grade !== undefined)) ||
+    (submission && (submission.score !== null && submission.score !== undefined));
+
   console.log('Assignment Page - isGraded:', isGraded, 'submission:', submission);
 
   return (
@@ -395,7 +395,7 @@ export default function AssignmentSubmitPage() {
             <CardHeader>
               <CardTitle>Your Submission</CardTitle>
               <CardDescription>
-                Submitted on {new Date(submission.submittedAt).toLocaleDateString('en-US', {
+                Submitted on {new Date(submission.submittedAt || new Date()).toLocaleDateString('en-US', {
                   month: 'long',
                   day: 'numeric',
                   year: 'numeric',
@@ -411,7 +411,7 @@ export default function AssignmentSubmitPage() {
                     <FileText className="h-4 w-4" />
                     Text Submission
                   </h4>
-                  <div 
+                  <div
                     className="bg-muted/50 rounded-lg p-4 prose prose-sm max-w-none"
                     dangerouslySetInnerHTML={{ __html: submission.textContent }}
                   />
